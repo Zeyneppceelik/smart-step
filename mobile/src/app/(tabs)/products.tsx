@@ -1,102 +1,116 @@
+import { RotateCcw } from 'lucide-react-native';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { useAssistant } from '../../application/AssistantProvider';
 import { api } from '../../data/api';
-import {
-  addDays,
-  isoDate,
-  maskDate,
-  parseDate,
-  showDate,
-} from '../../domain/dates';
+import { daysUntil } from '../../domain/dates';
+import { SOON_DAYS } from '../../domain/today';
 import type { Product } from '../../domain/types';
-import { ProductRow } from '../../presentation/ProductRow';
-import { Chips, Empty, Field, FormModal, IconButton, Row, Screen, Section } from '../../presentation/ui';
+import { ProductCard } from '../../presentation/cards';
+import { ProductForm } from '../../presentation/forms/ProductForm';
+import { productIcon } from '../../presentation/icons';
+import { colors } from '../../presentation/theme';
+import { Button, Empty, Grid, IconTile, PageHeader, Panel, Screen, Txt } from '../../presentation/ui';
 
-const DATE_SHORTCUTS = [
-  { value: 3, label: '3 gün' },
-  { value: 7, label: '1 hafta' },
-  { value: 30, label: '30 gün' },
-];
-
-function ProductForm({ product, onClose }: { product?: Product; onClose: () => void }) {
-  const { run } = useAssistant();
-  const [name, setName] = useState(product?.name ?? '');
-  const [quantity, setQuantity] = useState(product?.quantity ?? '');
-  const [date, setDate] = useState(product ? showDate(product.expires_on) : '');
-  const [errors, setErrors] = useState<{ name?: string; date?: string }>({});
-
-  const save = async () => {
-    const expires = parseDate(date);
-    const found = {
-      name: name.trim() ? undefined : 'Ürünün adını yaz.',
-      date: expires ? undefined : 'Tarihi GG.AA.YYYY biçiminde yaz.',
-    };
-    setErrors(found);
-    if (!expires || found.name) return false;
-    return run(() =>
-      api.saveProduct({ name: name.trim(), quantity: quantity.trim(), expires_on: expires }, product?.id),
-    );
-  };
-
-  return (
-    <FormModal
-      title={product ? 'Ürünü düzenle' : 'Yeni ürün'}
-      onClose={onClose}
-      onSave={save}
-      onDelete={product && (() => run(() => api.deleteProduct(product.id)))}
-    >
-      <Field label="Ürün" value={name} onChangeText={setName} error={errors.name} placeholder="Süt" maxLength={120} />
-      <Field label="Miktar (isteğe bağlı)" value={quantity} onChangeText={setQuantity} placeholder="1 L" maxLength={40} />
-      <Field label="Son kullanma tarihi" value={date} onChangeText={(t) => setDate(maskDate(t))} error={errors.date} placeholder="GG.AA.YYYY" keyboardType="number-pad" />
-      <Chips
-        options={DATE_SHORTCUTS}
-        selected={DATE_SHORTCUTS.map((s) => s.value).filter((n) => showDate(isoDate(addDays(new Date(), n))) === date)}
-        onPress={(n) => setDate(showDate(isoDate(addDays(new Date(), n))))}
-      />
-    </FormModal>
-  );
-}
+const RECENT_CLOSED = 20;
 
 export default function Products() {
-  const { data, run } = useAssistant();
+  const { data } = useAssistant();
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
+  const add = () => setEditing('new');
   const products = data?.products ?? [];
+  // Sunucu son kullanma tarihine göre sıralı gönderir.
   const active = products.filter((p) => p.status === 'active');
-  const closed = products.filter((p) => p.status !== 'active');
+  const soon = active.filter((p) => daysUntil(p.expires_on) <= SOON_DAYS);
+  const fresh = active.filter((p) => daysUntil(p.expires_on) > SOON_DAYS);
+  const closed = products.filter((p) => p.status !== 'active').slice(-RECENT_CLOSED).reverse();
+  const groups = [
+    { title: 'Önce bunları tüket', list: soon },
+    { title: 'Daha zamanı var', list: fresh },
+  ].filter((g) => g.list.length);
+  const intro = soon.length
+    ? `${active.length} ürünün ${soon.length} tanesinin tarihi yaklaştı`
+    : active.length
+      ? `${active.length} ürün takipte, acele eden yok`
+      : 'Gıda israfını birlikte azaltalım';
 
   return (
-    <Screen
-      title="Ürünler"
-      subtitle="Bitirdiğinde çatal, attığında çöp simgesine dokun."
-      action={<IconButton icon="add-circle" label="Ürün ekle" onPress={() => setEditing('new')} />}
-    >
-      <Section title="Elindekiler">
-        {active.length ? (
-          active.map((p) => <ProductRow key={p.id} product={p} onPress={() => setEditing(p)} />)
-        ) : (
-          <Empty text="Takip edilen ürün yok. Sağ üstteki + ile ekleyebilirsin." />
-        )}
-      </Section>
-      {closed.length > 0 && (
-        <Section title="Geçmiş">
-          {closed.slice(-20).reverse().map((p) => (
-            <Row
-              key={p.id}
-              title={p.name}
-              detail={p.status === 'consumed' ? 'Tüketildi' : 'Çöpe gitti'}
-              trailing={
-                <IconButton
-                  icon="arrow-undo-outline"
-                  label={`${p.name} geri al`}
-                  onPress={() => run(() => api.setProductStatus(p.id, 'active'))}
-                />
-              }
-            />
-          ))}
-        </Section>
+    <Screen>
+      <PageHeader section="products" text={intro} addLabel="Ürün ekle" onAdd={add} />
+      {!active.length && (
+        <Panel section="products" title="Elindekiler">
+          <Empty
+            section="products"
+            title="Dolabın boş görünüyor"
+            text="Aldığın ürünleri ekle, tarihi geçmeden haber vereyim."
+            action="Yeni ürün yaz"
+            onPress={add}
+          />
+        </Panel>
       )}
-      {editing && <ProductForm product={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
+      {groups.map(({ title, list }) => (
+        <Panel key={title} section="products" title={title} hint={`${list.length} ürün`}>
+          <Grid min={290}>
+            {list.map((p) => (
+              <ProductCard key={p.id} product={p} onEdit={() => setEditing(p)} />
+            ))}
+          </Grid>
+        </Panel>
+      ))}
+      {closed.length > 0 && (
+        <Panel section="products" title="Geçmiş">
+          <Grid min={290}>
+            {closed.map((p) => (
+              <ClosedProduct key={p.id} product={p} />
+            ))}
+          </Grid>
+        </Panel>
+      )}
+      {editing && (
+        <ProductForm product={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />
+      )}
     </Screen>
   );
 }
+
+function ClosedProduct({ product }: { product: Product }) {
+  const { run } = useAssistant();
+  const consumed = product.status === 'consumed';
+  const color = consumed ? colors.success : colors.danger;
+  return (
+    <View style={styles.closed}>
+      <IconTile
+        icon={productIcon(product.name)}
+        color={color}
+        background={consumed ? colors.successSoft : colors.dangerSoft}
+      />
+      <View style={styles.grow}>
+        <Txt weight="medium">{product.name}</Txt>
+        <Txt size={13} weight="medium" color={color}>
+          {consumed ? 'Tüketildi' : 'Çöpe gitti'}
+        </Txt>
+      </View>
+      <Button
+        small
+        kind="ghost"
+        icon={RotateCcw}
+        label="Geri al"
+        accessibilityLabel={`${product.name} geri al`}
+        onPress={() => run(() => api.setProductStatus(product.id, 'active'))}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  grow: { flex: 1 },
+  closed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 20,
+    padding: 12,
+    backgroundColor: colors.background,
+  },
+});
