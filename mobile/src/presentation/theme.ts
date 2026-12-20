@@ -1,22 +1,23 @@
 import { useWindowDimensions } from 'react-native';
 
 /**
- * Renk yalnızca anlam taşır: yeşil seçili/ana eylem/tamamlandı,
+ * Renk yalnızca anlam taşır: mavi seçili/ana eylem/tamamlandı,
  * turuncu yaklaşan tarih, kırmızı geciken veya acil.
  */
 export const colors = {
-  background: '#F4F5F4',
+  background: '#F8FAFC',
   surface: '#FFFFFF',
-  hover: '#F0F2F0',
-  ink: '#1F2622',
-  muted: '#626C66',
-  line: '#E1E5E2',
-  control: '#87928B',
-  primary: '#3D7A5A',
-  primarySoft: '#E4EEE8',
-  warning: '#A05A00',
-  danger: '#B5372F',
-  dangerSoft: '#FAECEA',
+  hover: '#F1F5F9',
+  ink: '#0F172A',
+  muted: '#5B6B82',
+  line: '#E2E8F0',
+  control: '#7C8BA1',
+  primary: '#2563EB',
+  primarySoft: '#EAF1FE',
+  warning: '#B45309',
+  warningSoft: '#FFFBF2',
+  danger: '#C02626',
+  dangerSoft: '#FEF3F2',
 };
 
 export const fonts = {

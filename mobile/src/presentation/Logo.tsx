@@ -13,7 +13,7 @@ export function Logo() {
         <Path
           d="M5 17.5h5v-5h5v-5h4.5"
           stroke="#FFFFFF"
-          strokeWidth={2.4}
+          strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"
