@@ -1,12 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useState, type ReactNode } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Plus, RotateCcw, X, type LucideIcon } from 'lucide-react-native';
+import { Children, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -14,104 +10,294 @@ import {
   TextInput,
   View,
   type TextInputProps,
+  type TextProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAssistant } from '../application/AssistantProvider';
-import { colors } from './theme';
+import { Illustration } from './Illustration';
+import { sections, type Section } from './icons';
+import { Touch } from './motion';
+import { colors, fonts, shadow, tones, useLayout, type Tone } from './theme';
 
-type Tone = 'primary' | 'plain' | 'danger';
+export function Txt(
+  props: TextProps & { size?: number; weight?: keyof typeof fonts; color?: string },
+) {
+  const { size = 15, weight = 'regular', color = colors.ink, style, ...rest } = props;
+  return (
+    <Text
+      {...rest}
+      style={[
+        { fontFamily: fonts[weight], fontSize: size, lineHeight: Math.round(size * 1.45), color },
+        style,
+      ]}
+    />
+  );
+}
+
+export const Heading = (props: Parameters<typeof Txt>[0]) => (
+  <Txt accessibilityRole="header" weight="semibold" size={18} {...props} />
+);
 
 export function Button(props: {
   label: string;
   onPress: () => void;
-  tone?: Tone;
+  icon?: LucideIcon;
+  tone?: Tone | 'danger';
+  kind?: 'solid' | 'soft' | 'ghost' | 'white';
+  small?: boolean;
   busy?: boolean;
   disabled?: boolean;
+  accessibilityLabel?: string;
 }) {
-  const { label, onPress, tone = 'primary', busy = false, disabled = false } = props;
-  const text = { primary: '#FFFFFF', plain: colors.primary, danger: colors.danger }[tone];
+  const { label, icon: Icon, tone = 'violet', kind = 'solid', small = false, busy = false } = props;
+  const { main, soft } =
+    tone === 'danger' ? { main: colors.danger, soft: colors.dangerSoft } : tones[tone];
+  const [background, text] = {
+    solid: [main, '#FFFFFF'],
+    soft: [soft, main],
+    ghost: ['transparent', main],
+    white: ['#FFFFFF', main],
+  }[kind];
+  const disabled = busy || props.disabled;
   return (
-    <Pressable
+    <Touch
       accessibilityRole="button"
-      disabled={busy || disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
+      accessibilityLabel={props.accessibilityLabel ?? label}
+      disabled={disabled}
+      hitSlop={small ? 4 : 0}
+      onPress={props.onPress}
+      style={[
         styles.button,
-        tone === 'primary' && { backgroundColor: colors.primary },
-        (pressed || busy || disabled) && { opacity: 0.6 },
+        small && styles.buttonSmall,
+        { backgroundColor: background, opacity: disabled ? 0.6 : 1 },
       ]}
     >
       {busy ? (
         <ActivityIndicator color={text} />
       ) : (
-        <Text style={[styles.buttonText, { color: text }]}>{label}</Text>
+        <>
+          {Icon && <Icon size={small ? 16 : 20} color={text} strokeWidth={2.3} />}
+          <Txt weight="semibold" size={small ? 13 : 15} color={text}>
+            {label}
+          </Txt>
+        </>
       )}
-    </Pressable>
+    </Touch>
+  );
+}
+
+export function IconButton(props: {
+  icon: LucideIcon;
+  label: string;
+  onPress: () => void;
+  color?: string;
+  background?: string;
+}) {
+  const { icon: Icon, color = colors.muted, background = 'transparent' } = props;
+  return (
+    <Touch
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      onPress={props.onPress}
+      style={[styles.iconButton, { backgroundColor: background }]}
+    >
+      <Icon size={22} color={color} />
+    </Touch>
+  );
+}
+
+export function IconTile(props: { icon: LucideIcon; color: string; background: string; size?: number }) {
+  const { icon: Icon, size = 44 } = props;
+  return (
+    <View
+      style={[
+        styles.center,
+        { width: size, height: size, borderRadius: size * 0.34, backgroundColor: props.background },
+      ]}
+    >
+      <Icon size={size * 0.5} color={props.color} strokeWidth={2.1} />
+    </View>
+  );
+}
+
+export function Badge(props: { label: string; color: string; background: string; icon?: LucideIcon }) {
+  const { icon: Icon } = props;
+  return (
+    <View style={[styles.badge, { backgroundColor: props.background }]}>
+      {Icon && <Icon size={13} color={props.color} strokeWidth={2.6} />}
+      <Txt size={12} weight="semibold" color={props.color}>
+        {props.label}
+      </Txt>
+    </View>
   );
 }
 
 export function Field({ label, error, ...input }: TextInputProps & { label: string; error?: string }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <Txt weight="medium" size={14}>
+        {label}
+      </Txt>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={colors.muted}
+        placeholderTextColor="#77759A"
         {...input}
-        style={[styles.input, input.multiline && styles.multiline, !!error && styles.inputError]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[
+          styles.input,
+          input.multiline && styles.multiline,
+          focused && { borderColor: tones.violet.main },
+          !!error && { borderColor: colors.danger },
+        ]}
       />
-      {!!error && <Text style={styles.fieldError}>{error}</Text>}
+      {!!error && (
+        <Txt size={13} color={colors.danger}>
+          {error}
+        </Txt>
+      )}
     </View>
   );
 }
 
 export function Chips<T extends string | number>(props: {
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; color?: string }[];
   selected: T[];
   onPress: (value: T) => void;
+  tone?: Tone;
 }) {
+  const main = tones[props.tone ?? 'violet'].main;
   return (
     <View style={styles.chips}>
-      {props.options.map(({ value, label }) => {
+      {props.options.map(({ value, label, color = main }) => {
         const active = props.selected.includes(value);
         return (
-          <Pressable
+          <Touch
             key={value}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
+            aria-pressed={active}
             onPress={() => props.onPress(value)}
-            style={[styles.chip, active && styles.chipActive]}
+            style={[styles.chip, active && { backgroundColor: color, borderColor: color }]}
           >
-            <Text style={[styles.chipText, active && { color: '#FFFFFF' }]}>{label}</Text>
-          </Pressable>
+            <Txt size={14} weight="medium" color={active ? '#FFFFFF' : colors.ink}>
+              {label}
+            </Txt>
+          </Touch>
         );
       })}
     </View>
   );
 }
 
-export function Banner(props: { text: string; tone?: 'danger' | 'warning' | 'info'; children?: ReactNode }) {
-  const [background, color] = {
-    danger: [colors.dangerSoft, colors.danger],
-    warning: [colors.warningSoft, colors.warning],
-    info: [colors.primarySoft, colors.ink],
-  }[props.tone ?? 'info'];
+export function Banner(props: { text: string; kind: 'danger' | 'warning'; children?: ReactNode }) {
+  const danger = props.kind === 'danger';
   return (
-    <View accessibilityRole="alert" style={[styles.banner, { backgroundColor: background }]}>
-      <Text style={[styles.bannerText, { color }]}>{props.text}</Text>
+    <View
+      accessibilityRole="alert"
+      style={[styles.banner, { backgroundColor: danger ? colors.dangerSoft : colors.warningSoft }]}
+    >
+      <Txt style={styles.grow} color={danger ? colors.danger : colors.warning} weight="medium" size={14}>
+        {props.text}
+      </Txt>
       {props.children}
     </View>
   );
 }
 
-export function Screen(props: {
+/** Genişliğe göre sütun sayısını kendisi belirleyen ızgara. */
+export function Grid(props: { min: number; gap?: number; children: ReactNode }) {
+  const { min, gap = 12 } = props;
+  const [width, setWidth] = useState(0);
+  const items = Children.toArray(props.children);
+  const columns = Math.max(1, Math.floor((width + gap) / (min + gap)));
+  const size = width ? (width - gap * (columns - 1)) / columns : '100%';
+  return (
+    <View
+      onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}
+      style={[styles.grid, { gap }]}
+    >
+      {items.map((child, i) => (
+        <View key={i} style={{ width: size }}>
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Başlığı, rengi ve ekleme butonu olan bölüm kartı. */
+export function Panel(props: {
+  section: Section;
   title: string;
-  subtitle?: string;
-  action?: ReactNode;
+  hint?: string;
+  addLabel?: string;
+  onAdd?: () => void;
   children: ReactNode;
 }) {
+  const { tone, icon } = sections[props.section];
+  return (
+    <View style={styles.panel}>
+      <View style={styles.panelHeader}>
+        <IconTile icon={icon} color="#FFFFFF" background={tones[tone].main} size={40} />
+        <View style={styles.grow}>
+          <Heading size={17}>{props.title}</Heading>
+          {!!props.hint && (
+            <Txt size={13} color={colors.muted}>
+              {props.hint}
+            </Txt>
+          )}
+        </View>
+        {props.onAdd && (
+          <Button
+            small
+            kind="soft"
+            tone={tone}
+            icon={Plus}
+            label="Ekle"
+            accessibilityLabel={props.addLabel}
+            onPress={props.onAdd}
+          />
+        )}
+      </View>
+      {props.children}
+    </View>
+  );
+}
+
+export function Empty(props: {
+  section: Exclude<Section, 'today'>;
+  title: string;
+  text: string;
+  action?: string;
+  onPress?: () => void;
+}) {
+  return (
+    <View style={styles.empty}>
+      <Illustration section={props.section} />
+      <Heading size={16} style={styles.centerText}>
+        {props.title}
+      </Heading>
+      <Txt size={14} color={colors.muted} style={[styles.centerText, styles.emptyText]}>
+        {props.text}
+      </Txt>
+      {props.action && props.onPress && (
+        <Button
+          icon={Plus}
+          tone={sections[props.section].tone}
+          label={props.action}
+          onPress={props.onPress}
+        />
+      )}
+    </View>
+  );
+}
+
+export function Screen({ children }: { children: ReactNode }) {
   const { data, error, refresh } = useAssistant();
+  const { compact } = useLayout();
   const [refreshing, setRefreshing] = useState(false);
   const reload = async () => {
     setRefreshing(true);
@@ -121,231 +307,151 @@ export function Screen(props: {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { padding: compact ? 16 : 28 }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} />}
       >
-        <View style={styles.header}>
-          <View style={styles.flex}>
-            <Text accessibilityRole="header" style={styles.title}>
-              {props.title}
-            </Text>
-            {!!props.subtitle && <Text style={styles.subtitle}>{props.subtitle}</Text>}
-          </View>
-          {props.action}
-        </View>
         {!!error && (
-          <Banner tone="danger" text={error}>
-            <Button tone="plain" label="Tekrar dene" busy={refreshing} onPress={reload} />
+          <Banner kind="danger" text={error}>
+            <Button small tone="danger" icon={RotateCcw} label="Tekrar dene" busy={refreshing} onPress={reload} />
           </Banner>
         )}
-        {data ? props.children : !error && <ActivityIndicator color={colors.primary} />}
+        {data
+          ? children
+          : !error && <ActivityIndicator size="large" color={tones.violet.main} style={styles.loading} />}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-export function IconButton(props: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  onPress: () => void;
-  color?: string;
-}) {
+export function GradientCard({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={props.label}
-      hitSlop={4}
-      onPress={props.onPress}
-      style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.5 }]}
+    <LinearGradient
+      colors={tones[tone].gradient}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.hero}
     >
-      <Ionicons name={props.icon} size={24} color={props.color ?? colors.primary} />
-    </Pressable>
+      <View style={[styles.bubble, styles.bubbleTop]} />
+      <View style={[styles.bubble, styles.bubbleBottom]} />
+      {children}
+    </LinearGradient>
   );
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>
-        {title}
-      </Text>
-      <View style={styles.card}>{children}</View>
-    </View>
-  );
-}
-
-export function Row(props: {
-  title: string;
-  detail?: string;
-  tone?: 'danger' | 'warning';
-  done?: boolean;
-  onToggle?: () => void;
-  onPress?: () => void;
-  trailing?: ReactNode;
+/** Alt sayfaların renkli başlığı ve ana ekleme butonu. */
+export function PageHeader(props: {
+  section: Exclude<Section, 'today'>;
+  text: string;
+  addLabel: string;
+  onAdd: () => void;
 }) {
-  const detailColor = props.tone ? colors[props.tone] : colors.muted;
+  const { title, tone, icon } = sections[props.section];
   return (
-    <View style={styles.row}>
-      {props.onToggle && (
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel={props.title}
-          accessibilityState={{ checked: !!props.done }}
-          aria-checked={!!props.done}
-          onPress={props.onToggle}
-          style={styles.iconButton}
-        >
-          <Ionicons
-            name={props.done ? 'checkmark-circle' : 'ellipse-outline'}
-            size={28}
-            color={props.done ? colors.primary : colors.muted}
-          />
-        </Pressable>
-      )}
-      <Pressable
-        accessibilityRole={props.onPress ? 'button' : undefined}
-        accessibilityHint={props.onPress ? 'Düzenlemek için dokun' : undefined}
-        disabled={!props.onPress}
-        onPress={props.onPress}
-        style={styles.rowBody}
-      >
-        <Text style={[styles.rowTitle, props.done && styles.rowDone]}>{props.title}</Text>
-        {!!props.detail && <Text style={[styles.detail, { color: detailColor }]}>{props.detail}</Text>}
-      </Pressable>
-      {props.trailing}
-    </View>
+    <GradientCard tone={tone}>
+      <View style={styles.pageHeader}>
+        <IconTile icon={icon} color="#FFFFFF" background="rgba(255,255,255,0.2)" size={56} />
+        <View style={styles.pageTitle}>
+          <Heading size={26} weight="bold" color="#FFFFFF">
+            {title}
+          </Heading>
+          <Txt color="#FFFFFF" size={14}>
+            {props.text}
+          </Txt>
+        </View>
+        <Button kind="white" tone={tone} icon={Plus} label={props.addLabel} onPress={props.onAdd} />
+      </View>
+    </GradientCard>
   );
 }
 
-export const Empty = ({ text }: { text: string }) => <Text style={styles.empty}>{text}</Text>;
-
-export function FormModal(props: {
-  title: string;
-  onClose: () => void;
-  /** Kaydetme başarılıysa true döner ve pencere kapanır. */
-  onSave: () => Promise<boolean>;
-  onDelete?: () => Promise<boolean>;
-  children: ReactNode;
-}) {
-  const { error } = useAssistant();
-  const [busy, setBusy] = useState(false);
-  const submit = async (action: () => Promise<boolean>) => {
-    setBusy(true);
-    const ok = await action();
-    setBusy(false);
-    if (ok) props.onClose();
-  };
-  return (
-    <Modal transparent animationType="slide" onRequestClose={props.onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.backdrop}
-      >
-        <SafeAreaView edges={['top', 'bottom']} style={styles.sheet}>
-          <View style={styles.header}>
-            <Text accessibilityRole="header" style={[styles.sheetTitle, styles.flex]}>
-              {props.title}
-            </Text>
-            <IconButton icon="close" label="Kapat" color={colors.muted} onPress={props.onClose} />
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
-            {!!error && <Banner tone="danger" text={error} />}
-            {props.children}
-            <Button label="Kaydet" busy={busy} onPress={() => submit(props.onSave)} />
-            {props.onDelete && (
-              <Button
-                tone="danger"
-                label="Sil"
-                disabled={busy}
-                onPress={() => confirmDelete(() => submit(props.onDelete!))}
-              />
-            )}
-          </ScrollView>
-        </SafeAreaView>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
-
-function confirmDelete(onConfirm: () => void) {
-  const question = 'Bu kayıt kalıcı olarak silinecek.';
-  // Alert web'de çalışmaz.
-  if (Platform.OS === 'web') {
-    if (window.confirm(question)) onConfirm();
-    return;
-  }
-  Alert.alert('Silinsin mi?', question, [
-    { text: 'Vazgeç', style: 'cancel' },
-    { text: 'Sil', style: 'destructive', onPress: onConfirm },
-  ]);
-}
+export const CloseButton = ({ onPress }: { onPress: () => void }) => (
+  <IconButton icon={X} label="Kapat" background={colors.background} onPress={onPress} />
+);
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, gap: 20, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { fontSize: 30, fontWeight: '700', color: colors.ink },
-  subtitle: { fontSize: 16, color: colors.muted, marginTop: 2 },
+  grow: { flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  centerText: { textAlign: 'center' },
   button: {
     minHeight: 48,
-    borderRadius: 12,
-    paddingHorizontal: 18,
+    borderRadius: 16,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { fontSize: 16, fontWeight: '600' },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  buttonSmall: { minHeight: 36, borderRadius: 12, paddingHorizontal: 12, gap: 5 },
+  iconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
   field: { gap: 6 },
-  label: { fontSize: 15, fontWeight: '600', color: colors.ink },
   input: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 12,
+    minHeight: 50,
+    borderWidth: 1.5,
+    borderColor: '#C9CAE0',
+    borderRadius: 14,
     paddingHorizontal: 14,
+    fontFamily: fonts.regular,
     fontSize: 16,
     color: colors.ink,
     backgroundColor: colors.surface,
   },
-  multiline: { minHeight: 88, paddingVertical: 12, textAlignVertical: 'top' },
-  inputError: { borderColor: colors.danger },
-  fieldError: { color: colors.danger, fontSize: 14 },
+  multiline: { minHeight: 84, paddingVertical: 12, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    minHeight: 40,
+    minHeight: 42,
     justifyContent: 'center',
     paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderWidth: 1.5,
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 15, color: colors.ink },
-  banner: { borderRadius: 12, padding: 14, gap: 4 },
-  bannerText: { fontSize: 15, lineHeight: 21 },
-  section: { gap: 8 },
-  sectionTitle: { fontSize: 18, fontWeight: '600', color: colors.ink },
-  card: { backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingHorizontal: 8 },
-  rowBody: { flex: 1, paddingVertical: 10, paddingHorizontal: 8 },
-  rowTitle: { fontSize: 17, color: colors.ink },
-  rowDone: { color: colors.muted, textDecorationLine: 'line-through' },
-  detail: { fontSize: 14, marginTop: 2 },
-  empty: { fontSize: 15, lineHeight: 21, color: colors.muted, padding: 16 },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,35,31,0.45)' },
-  sheet: {
-    maxHeight: '92%',
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    backgroundColor: colors.background,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 20,
-    paddingTop: 12,
+  banner: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 18,
+    padding: 16,
   },
-  sheetTitle: { fontSize: 22, fontWeight: '700', color: colors.ink },
-  form: { gap: 16, paddingVertical: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },
+  panel: {
+    backgroundColor: colors.surface,
+    borderRadius: 24,
+    padding: 18,
+    gap: 14,
+    boxShadow: shadow.card,
+  },
+  panelHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  empty: { alignItems: 'center', paddingVertical: 8, gap: 6 },
+  emptyText: { maxWidth: 320, marginBottom: 8 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { gap: 20, width: '100%', maxWidth: 1240, alignSelf: 'center' },
+  loading: { marginTop: 80 },
+  hero: { borderRadius: 28, padding: 22, overflow: 'hidden' },
+  bubble: {
+    position: 'absolute',
+    borderRadius: 200,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    pointerEvents: 'none',
+  },
+  bubbleTop: { width: 240, height: 240, top: -120, right: -50 },
+  bubbleBottom: { width: 170, height: 170, bottom: -110, left: '32%' },
+  pageHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
+  pageTitle: { flexGrow: 1, flexShrink: 1, flexBasis: 200 },
 });
