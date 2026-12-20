@@ -68,6 +68,27 @@ def test_task_completion_stops_reminders(client):
     assert client.get("/assistant/reminders", headers=h).json() == []
 
 
+def test_profile_update(client):
+    h = sign_up(client)
+    body = {"name": "Yeni Ad", "timezone": "Europe/Berlin"}
+    assert client.put("/auth/me", json=body, headers=h).status_code == 200
+    me = client.get("/auth/me", headers=h).json()
+    assert (me["name"], me["timezone"]) == ("Yeni Ad", "Europe/Berlin")
+    assert client.put("/auth/me", json={"name": " "}, headers=h).status_code == 422
+
+
+def test_samples_fill_only_an_empty_account(client):
+    h = sign_up(client)
+    assert client.post("/assistant/samples", headers=h).status_code == 204
+    tasks = client.get("/tasks", headers=h).json()
+    assert {t["label"] for t in tasks} == {"Fatura", "Sunum", "Market"}
+    habits = client.get("/habits", headers=h).json()
+    assert sorted(x["done_today"] for x in habits) == [False, False, True, True]
+    assert len(client.get("/products", headers=h).json()) == 2
+    assert client.post("/assistant/samples", headers=h).status_code == 409
+    assert len(client.get("/tasks", headers=h).json()) == 3
+
+
 def test_task_priority(client):
     h = sign_up(client)
     task = client.post("/tasks", json={"title": "Fatura"}, headers=h).json()
@@ -77,16 +98,16 @@ def test_task_priority(client):
     assert updated["priority"] == "high"
 
 
-def test_priority_is_added_to_an_existing_database(client):
+def test_columns_are_added_to_an_existing_database(client):
     h = sign_up(client)
     client.post("/tasks", json={"title": "Eski kayıt"}, headers=h)
     engine = create_engine(URL)
     with engine.begin() as connection:
-        connection.execute(text("ALTER TABLE tasks DROP COLUMN priority"))
+        connection.execute(text("ALTER TABLE tasks DROP COLUMN priority, DROP COLUMN label"))
     prepare_schema(engine)
     engine.dispose()
     (task,) = client.get("/tasks", headers=h).json()
-    assert (task["title"], task["priority"]) == ("Eski kayıt", "normal")
+    assert (task["title"], task["priority"], task["label"]) == ("Eski kayıt", "normal", "")
 
 
 def test_habit_check_is_idempotent_and_reversible(client):
