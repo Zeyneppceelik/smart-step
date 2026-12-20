@@ -1,24 +1,24 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { Plus, RotateCcw, X, type LucideIcon } from 'lucide-react-native';
-import { Children, useState, type ReactNode } from 'react';
+import { Check, Plus, type LucideIcon } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  type PressableProps,
+  type StyleProp,
   type TextInputProps,
   type TextProps,
+  type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAssistant } from '../application/AssistantProvider';
-import { Illustration } from './Illustration';
-import { sections, type Section } from './icons';
-import { Touch } from './motion';
-import { colors, fonts, shadow, tones, useLayout, type Tone } from './theme';
+import { colors, fonts, radius, useLayout } from './theme';
 
 export function Txt(
   props: TextProps & { size?: number; weight?: keyof typeof fonts; color?: string },
@@ -28,7 +28,7 @@ export function Txt(
     <Text
       {...rest}
       style={[
-        { fontFamily: fonts[weight], fontSize: size, lineHeight: Math.round(size * 1.45), color },
+        { fontFamily: fonts[weight], fontSize: size, lineHeight: Math.round(size * 1.4), color },
         style,
       ]}
     />
@@ -36,54 +36,79 @@ export function Txt(
 }
 
 export const Heading = (props: Parameters<typeof Txt>[0]) => (
-  <Txt accessibilityRole="header" weight="semibold" size={18} {...props} />
+  <Txt accessibilityRole="header" weight="semibold" size={15} {...props} />
 );
+
+/** Üzerine gelince ve basınca zemini hafifçe koyulaşan dokunma alanı. */
+export function Press(
+  props: Omit<PressableProps, 'style' | 'children'> & {
+    style?: StyleProp<ViewStyle>;
+    activeColor?: string;
+    children: ReactNode;
+  },
+) {
+  const { style, activeColor = colors.hover, children, ...rest } = props;
+  const [hovered, setHovered] = useState(false);
+  return (
+    <Pressable
+      {...rest}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      style={({ pressed }) => [
+        style,
+        (hovered || pressed) && !rest.disabled && { backgroundColor: activeColor },
+      ]}
+    >
+      {children}
+    </Pressable>
+  );
+}
 
 export function Button(props: {
   label: string;
   onPress: () => void;
   icon?: LucideIcon;
-  tone?: Tone | 'danger';
-  kind?: 'solid' | 'soft' | 'ghost' | 'white';
+  kind?: 'primary' | 'outline' | 'quiet' | 'danger';
   small?: boolean;
   busy?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
 }) {
-  const { label, icon: Icon, tone = 'violet', kind = 'solid', small = false, busy = false } = props;
-  const { main, soft } =
-    tone === 'danger' ? { main: colors.danger, soft: colors.dangerSoft } : tones[tone];
-  const [background, text] = {
-    solid: [main, '#FFFFFF'],
-    soft: [soft, main],
-    ghost: ['transparent', main],
-    white: ['#FFFFFF', main],
+  const { label, icon: Icon, kind = 'primary', small = false, busy = false } = props;
+  const color = {
+    primary: '#FFFFFF',
+    outline: colors.ink,
+    quiet: colors.muted,
+    danger: colors.danger,
   }[kind];
   const disabled = busy || props.disabled;
   return (
-    <Touch
+    <Press
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel ?? label}
       disabled={disabled}
-      hitSlop={small ? 4 : 0}
+      hitSlop={small ? 6 : 0}
       onPress={props.onPress}
+      activeColor={
+        { primary: '#336A4D', outline: colors.hover, quiet: colors.hover, danger: colors.dangerSoft }[kind]
+      }
       style={[
         styles.button,
         small && styles.buttonSmall,
-        { backgroundColor: background, opacity: disabled ? 0.6 : 1 },
+        kind === 'primary' && { backgroundColor: colors.primary },
+        kind === 'outline' && styles.buttonOutline,
+        disabled && { opacity: 0.55 },
       ]}
     >
       {busy ? (
-        <ActivityIndicator color={text} />
+        <ActivityIndicator size="small" color={color} />
       ) : (
-        <>
-          {Icon && <Icon size={small ? 16 : 20} color={text} strokeWidth={2.3} />}
-          <Txt weight="semibold" size={small ? 13 : 15} color={text}>
-            {label}
-          </Txt>
-        </>
+        Icon && <Icon size={16} color={color} />
       )}
-    </Touch>
+      <Txt weight="medium" size={small ? 13 : 14} color={color}>
+        {label}
+      </Txt>
+    </Press>
   );
 }
 
@@ -92,44 +117,18 @@ export function IconButton(props: {
   label: string;
   onPress: () => void;
   color?: string;
-  background?: string;
 }) {
-  const { icon: Icon, color = colors.muted, background = 'transparent' } = props;
-  return (
-    <Touch
-      accessibilityRole="button"
-      accessibilityLabel={props.label}
-      onPress={props.onPress}
-      style={[styles.iconButton, { backgroundColor: background }]}
-    >
-      <Icon size={22} color={color} />
-    </Touch>
-  );
-}
-
-export function IconTile(props: { icon: LucideIcon; color: string; background: string; size?: number }) {
-  const { icon: Icon, size = 44 } = props;
-  return (
-    <View
-      style={[
-        styles.center,
-        { width: size, height: size, borderRadius: size * 0.34, backgroundColor: props.background },
-      ]}
-    >
-      <Icon size={size * 0.5} color={props.color} strokeWidth={2.1} />
-    </View>
-  );
-}
-
-export function Badge(props: { label: string; color: string; background: string; icon?: LucideIcon }) {
   const { icon: Icon } = props;
   return (
-    <View style={[styles.badge, { backgroundColor: props.background }]}>
-      {Icon && <Icon size={13} color={props.color} strokeWidth={2.6} />}
-      <Txt size={12} weight="semibold" color={props.color}>
-        {props.label}
-      </Txt>
-    </View>
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      hitSlop={4}
+      onPress={props.onPress}
+      style={styles.iconButton}
+    >
+      <Icon size={18} color={props.color ?? colors.muted} />
+    </Press>
   );
 }
 
@@ -137,165 +136,228 @@ export function Field({ label, error, ...input }: TextInputProps & { label: stri
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
-      <Txt weight="medium" size={14}>
+      <Txt weight="medium" size={13}>
         {label}
       </Txt>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor="#77759A"
+        placeholderTextColor="#75807A"
         {...input}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={[
           styles.input,
           input.multiline && styles.multiline,
-          focused && { borderColor: tones.violet.main },
+          focused && styles.inputFocused,
           !!error && { borderColor: colors.danger },
         ]}
       />
-      {!!error && (
-        <Txt size={13} color={colors.danger}>
-          {error}
-        </Txt>
+      {!!error && <FieldError text={error} />}
+    </View>
+  );
+}
+
+export const FieldError = ({ text }: { text: string }) => (
+  <Txt size={13} color={colors.danger}>
+    {text}
+  </Txt>
+);
+
+export function Choices<T extends string | number>(props: {
+  label: string;
+  options: { value: T; label: string }[];
+  selected: T[];
+  onPress: (value: T) => void;
+  error?: string;
+}) {
+  return (
+    <View style={styles.field}>
+      <Txt weight="medium" size={13}>
+        {props.label}
+      </Txt>
+      <View style={styles.choices}>
+        {props.options.map(({ value, label }) => {
+          const active = props.selected.includes(value);
+          return (
+            <Press
+              key={value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              aria-pressed={active}
+              onPress={() => props.onPress(value)}
+              activeColor={active ? colors.primarySoft : colors.hover}
+              style={[styles.choice, active && styles.choiceActive]}
+            >
+              <Txt size={14} weight={active ? 'medium' : 'regular'} color={active ? colors.primary : colors.ink}>
+                {label}
+              </Txt>
+            </Press>
+          );
+        })}
+      </View>
+      {!!props.error && <FieldError text={props.error} />}
+    </View>
+  );
+}
+
+export function Alert({ text, children }: { text: string; children?: ReactNode }) {
+  return (
+    <View accessibilityRole="alert" style={styles.alert}>
+      <Txt size={14} color={colors.danger} style={styles.grow}>
+        {text}
+      </Txt>
+      {children}
+    </View>
+  );
+}
+
+export function ProgressBar({ value, label }: { value: number; label: string }) {
+  const percent = Math.round(value * 100);
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: percent }}
+      style={styles.track}
+    >
+      <View style={[styles.fill, { width: `${percent}%` }]} />
+    </View>
+  );
+}
+
+/** Başlıklı liste bölümü. Altındaki satırlar ince çizgilerle ayrılır. */
+export function Panel(props: {
+  title: string;
+  note?: ReactNode;
+  add?: { label: string; onPress: () => void };
+  /** Satırlarında onay kutusu yoksa false: ekleme satırı adlarla hizalı kalır. */
+  checks?: boolean;
+  children: ReactNode;
+}) {
+  const { checks = true } = props;
+  const plus = <Plus size={17} color={colors.primary} />;
+  return (
+    <View style={styles.panel}>
+      <View style={styles.panelHeader}>
+        <Heading style={styles.grow}>{props.title}</Heading>
+        {typeof props.note === 'string' ? (
+          <Txt size={13} color={colors.muted}>
+            {props.note}
+          </Txt>
+        ) : (
+          props.note
+        )}
+      </View>
+      {props.children}
+      {props.add && (
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel={props.add.label}
+          onPress={props.add.onPress}
+          style={styles.addRow}
+        >
+          <View style={styles.when}>{!checks && plus}</View>
+          <View style={checks ? styles.checkArea : styles.noCheck}>{checks && plus}</View>
+          <Txt size={14} color={colors.muted} style={styles.addText}>
+            {props.add.label}
+          </Txt>
+        </Press>
       )}
     </View>
   );
 }
 
-export function Chips<T extends string | number>(props: {
-  options: { value: T; label: string; color?: string }[];
-  selected: T[];
-  onPress: (value: T) => void;
-  tone?: Tone;
-}) {
-  const main = tones[props.tone ?? 'violet'].main;
-  return (
-    <View style={styles.chips}>
-      {props.options.map(({ value, label, color = main }) => {
-        const active = props.selected.includes(value);
-        return (
-          <Touch
-            key={value}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            aria-pressed={active}
-            onPress={() => props.onPress(value)}
-            style={[styles.chip, active && { backgroundColor: color, borderColor: color }]}
-          >
-            <Txt size={14} weight="medium" color={active ? '#FFFFFF' : colors.ink}>
-              {label}
-            </Txt>
-          </Touch>
-        );
-      })}
-    </View>
-  );
-}
-
-export function Banner(props: { text: string; kind: 'danger' | 'warning'; children?: ReactNode }) {
-  const danger = props.kind === 'danger';
-  return (
-    <View
-      accessibilityRole="alert"
-      style={[styles.banner, { backgroundColor: danger ? colors.dangerSoft : colors.warningSoft }]}
-    >
-      <Txt style={styles.grow} color={danger ? colors.danger : colors.warning} weight="medium" size={14}>
-        {props.text}
-      </Txt>
-      {props.children}
-    </View>
-  );
-}
-
-/** Sütun sayısını genişliğe ve en küçük kart boyuna göre belirleyen ızgara. */
-export function Grid(props: { min: number; max?: number; gap?: number; children: ReactNode }) {
-  const { min, max = Infinity, gap = 12 } = props;
-  const [width, setWidth] = useState(0);
-  const items = Children.toArray(props.children);
-  const columns = Math.max(1, Math.min(max, Math.floor((width + gap) / (min + gap))));
-  const size = width ? (width - gap * (columns - 1)) / columns : '100%';
-  return (
-    <View
-      onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}
-      style={[styles.grid, { gap }]}
-    >
-      {items.map((child, i) => (
-        <View key={i} style={{ width: size }}>
-          {child}
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** Başlığı, rengi ve ekleme butonu olan bölüm kartı. */
-export function Panel(props: {
-  section: Section;
+/**
+ * Ajanda satırı. Sol sütun her bölümde "ne zaman" sorusunu yanıtlar;
+ * böylece görev saati, çıkış saati ve kalan gün aynı hizada okunur.
+ */
+export function Row(props: {
+  when: string;
+  whenDetail?: string;
+  whenColor?: string;
   title: string;
-  hint?: string;
-  addLabel?: string;
-  onAdd?: () => void;
-  children: ReactNode;
+  detail?: string;
+  done?: boolean;
+  /** Verilmezse onay kutusu çizilmez. */
+  onToggle?: () => void;
+  onEdit?: () => void;
+  trailing?: ReactNode;
 }) {
-  const { tone, icon } = sections[props.section];
+  const { done = false, whenColor = colors.muted } = props;
   return (
-    <View style={styles.panel}>
-      <View style={styles.panelHeader}>
-        <IconTile icon={icon} color="#FFFFFF" background={tones[tone].main} size={40} />
-        <View style={styles.grow}>
-          <Heading size={17}>{props.title}</Heading>
-          {!!props.hint && (
-            <Txt size={13} color={colors.muted}>
-              {props.hint}
-            </Txt>
-          )}
-        </View>
-        {props.onAdd && (
-          <Button
-            small
-            kind="soft"
-            tone={tone}
-            icon={Plus}
-            label="Ekle"
-            accessibilityLabel={props.addLabel}
-            onPress={props.onAdd}
-          />
+    <View style={styles.row}>
+      <View style={styles.when}>
+        <Txt size={13} weight="medium" color={done ? colors.muted : whenColor} numberOfLines={1}>
+          {props.when}
+        </Txt>
+        {!!props.whenDetail && (
+          <Txt size={12} color={colors.muted}>
+            {props.whenDetail}
+          </Txt>
         )}
       </View>
-      {props.children}
+      {props.onToggle ? (
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel={props.title}
+          accessibilityState={{ checked: done }}
+          aria-checked={done}
+          onPress={props.onToggle}
+          style={styles.checkArea}
+        >
+          <View style={[styles.check, done && styles.checkDone]}>
+            {done && <Check size={13} color="#FFFFFF" strokeWidth={3} />}
+          </View>
+        </Pressable>
+      ) : (
+        <View style={styles.noCheck} />
+      )}
+      <Press
+        accessibilityRole={props.onEdit ? 'button' : undefined}
+        accessibilityHint={props.onEdit ? 'Düzenle' : undefined}
+        disabled={!props.onEdit}
+        onPress={props.onEdit}
+        style={styles.rowBody}
+      >
+        <Txt color={done ? colors.muted : colors.ink} style={done && styles.struck}>
+          {props.title}
+        </Txt>
+        {!!props.detail && (
+          <Txt size={13} color={colors.muted} numberOfLines={2}>
+            {props.detail}
+          </Txt>
+        )}
+      </Press>
+      {props.trailing}
     </View>
   );
 }
 
 export function Empty(props: {
-  section: Exclude<Section, 'today'>;
+  icon: LucideIcon;
   title: string;
   text: string;
-  action?: string;
-  onPress?: () => void;
+  action: string;
+  onPress: () => void;
 }) {
+  const { icon: Icon } = props;
   return (
     <View style={styles.empty}>
-      <Illustration section={props.section} />
-      <Heading size={16} style={styles.centerText}>
-        {props.title}
-      </Heading>
-      <Txt size={14} color={colors.muted} style={[styles.centerText, styles.emptyText]}>
-        {props.text}
-      </Txt>
-      {props.action && props.onPress && (
-        <Button
-          icon={Plus}
-          tone={sections[props.section].tone}
-          label={props.action}
-          onPress={props.onPress}
-        />
-      )}
+      <Icon size={18} color={colors.control} style={styles.emptyIcon} />
+      <View style={styles.emptyText}>
+        <Txt weight="medium" size={14}>
+          {props.title}
+        </Txt>
+        <Txt size={14} color={colors.muted}>
+          {props.text}
+        </Txt>
+      </View>
+      <Button small kind="outline" icon={Plus} label={props.action} onPress={props.onPress} />
     </View>
   );
 }
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const { data, error, refresh } = useAssistant();
   const { compact } = useLayout();
   const [refreshing, setRefreshing] = useState(false);
@@ -307,151 +369,168 @@ export function Screen({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { padding: compact ? 16 : 28 }]}
+        contentContainerStyle={[
+          styles.content,
+          { maxWidth: wide ? 1120 : 820 },
+          compact ? styles.contentCompact : styles.contentWide,
+        ]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} />}
       >
         {!!error && (
-          <Banner kind="danger" text={error}>
-            <Button small tone="danger" icon={RotateCcw} label="Tekrar dene" busy={refreshing} onPress={reload} />
-          </Banner>
+          <Alert text={error}>
+            <Button small kind="outline" label="Tekrar dene" busy={refreshing} onPress={reload} />
+          </Alert>
         )}
         {data
           ? children
-          : !error && <ActivityIndicator size="large" color={tones.violet.main} style={styles.loading} />}
+          : !error && <ActivityIndicator color={colors.primary} style={styles.loading} />}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-export function GradientCard({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return (
-    <LinearGradient
-      colors={tones[tone].gradient}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.hero}
-    >
-      <View style={[styles.bubble, styles.bubbleTop]} />
-      <View style={[styles.bubble, styles.bubbleBottom]} />
-      {children}
-    </LinearGradient>
-  );
-}
-
-/** Alt sayfaların renkli başlığı ve ana ekleme butonu. */
 export function PageHeader(props: {
-  section: Exclude<Section, 'today'>;
+  title: string;
   text: string;
-  addLabel: string;
-  onAdd: () => void;
+  add: { label: string; onPress: () => void };
 }) {
-  const { title, tone, icon } = sections[props.section];
   return (
-    <GradientCard tone={tone}>
-      <View style={styles.pageHeader}>
-        <IconTile icon={icon} color="#FFFFFF" background="rgba(255,255,255,0.2)" size={56} />
-        <View style={styles.pageTitle}>
-          <Heading size={26} weight="bold" color="#FFFFFF">
-            {title}
-          </Heading>
-          <Txt color="#FFFFFF" size={14}>
-            {props.text}
-          </Txt>
-        </View>
-        <Button kind="white" tone={tone} icon={Plus} label={props.addLabel} onPress={props.onAdd} />
+    <View style={styles.pageHeader}>
+      <View style={styles.grow}>
+        <Heading size={24}>{props.title}</Heading>
+        <Txt color={colors.muted}>{props.text}</Txt>
       </View>
-    </GradientCard>
+      <Button icon={Plus} label={props.add.label} onPress={props.add.onPress} />
+    </View>
   );
 }
-
-export const CloseButton = ({ onPress }: { onPress: () => void }) => (
-  <IconButton icon={X} label="Kapat" background={colors.background} onPress={onPress} />
-);
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  centerText: { textAlign: 'center' },
   button: {
-    minHeight: 48,
-    borderRadius: 16,
-    paddingHorizontal: 20,
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonSmall: { minHeight: 36, borderRadius: 12, paddingHorizontal: 12, gap: 5 },
-  iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 4,
-    borderRadius: 10,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-  },
-  field: { gap: 6 },
-  input: {
-    minHeight: 50,
-    borderWidth: 1.5,
-    borderColor: '#C9CAE0',
-    borderRadius: 14,
+    minHeight: 40,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonSmall: { minHeight: 32, paddingHorizontal: 10 },
+  buttonOutline: { borderWidth: 1, borderColor: '#CBD2CD', backgroundColor: colors.surface },
+  iconButton: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  field: { gap: 5 },
+  input: {
+    minHeight: 42,
+    borderWidth: 1,
+    borderColor: '#B9C2BC',
+    borderRadius: radius.control,
+    paddingHorizontal: 11,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 16, // daha küçüğünde iOS Safari sayfayı yakınlaştırır
     color: colors.ink,
     backgroundColor: colors.surface,
   },
-  multiline: { minHeight: 84, paddingVertical: 12, textAlignVertical: 'top' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    minHeight: 42,
+  inputFocused: { borderColor: colors.primary },
+  multiline: { minHeight: 72, paddingVertical: 10, textAlignVertical: 'top' },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  choice: {
+    minHeight: 36,
     justifyContent: 'center',
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
+    paddingHorizontal: 11,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: '#CBD2CD',
   },
-  banner: {
+  choiceActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  alert: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: radius.control,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: colors.dangerSoft,
+  },
+  track: { width: 64, height: 4, borderRadius: 2, backgroundColor: colors.line, overflow: 'hidden' },
+  fill: { height: 4, backgroundColor: colors.primary },
+  panel: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
+    overflow: 'hidden',
+  },
+  panelHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 44,
+    paddingHorizontal: 16,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 46,
+    paddingLeft: 16,
+    paddingRight: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  when: { width: 52 },
+  checkArea: { width: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  noCheck: { width: 4 },
+  check: {
+    width: 18,
+    height: 18,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: colors.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkDone: { backgroundColor: colors.primary, borderColor: colors.primary },
+  rowBody: {
+    flex: 1,
+    minHeight: 38,
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 5,
+    marginRight: 6,
+    borderRadius: radius.control,
+  },
+  struck: { textDecorationLine: 'line-through' },
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
+    paddingLeft: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  addText: { paddingHorizontal: 6 },
+  empty: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 18,
     padding: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },
-  panel: {
-    backgroundColor: colors.surface,
-    borderRadius: 24,
-    padding: 18,
-    gap: 14,
-    boxShadow: shadow.card,
-  },
-  panelHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  empty: { alignItems: 'center', paddingVertical: 8, gap: 6 },
-  emptyText: { maxWidth: 320, marginBottom: 8 },
+  emptyIcon: { alignSelf: 'flex-start', marginTop: 1 },
+  emptyText: { flexGrow: 1, flexShrink: 1, flexBasis: 190 },
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { gap: 20, width: '100%', maxWidth: 1240, alignSelf: 'center' },
+  content: { gap: 16, width: '100%', alignSelf: 'center' },
+  contentCompact: { paddingHorizontal: 14, paddingVertical: 18 },
+  contentWide: { paddingHorizontal: 32, paddingVertical: 32 },
   loading: { marginTop: 80 },
-  hero: { borderRadius: 28, padding: 22, overflow: 'hidden' },
-  bubble: {
-    position: 'absolute',
-    borderRadius: 200,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    pointerEvents: 'none',
-  },
-  bubbleTop: { width: 240, height: 240, top: -120, right: -50 },
-  bubbleBottom: { width: 170, height: 170, bottom: -110, left: '32%' },
-  pageHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
-  pageTitle: { flexGrow: 1, flexShrink: 1, flexBasis: 200 },
+  pageHeader: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 4 },
 });
