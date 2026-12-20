@@ -19,6 +19,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line },
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 14 },
       }}
     >
       {TABS.map(({ name, title, icon }) => (
@@ -27,8 +28,8 @@ export default function TabLayout() {
           name={name}
           options={{
             title,
-            tabBarIcon: ({ focused, size }) => (
-              <Ionicons name={icon} color={focused ? colors.primary : colors.muted} size={size} />
+            tabBarIcon: ({ focused }) => (
+              <Ionicons name={icon} color={focused ? colors.primary : colors.muted} size={22} />
             ),
           }}
         />
