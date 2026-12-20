@@ -1,62 +1,54 @@
-import { PartyPopper } from 'lucide-react-native';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Platform, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, shadow } from './theme';
+import { colors, radius, useLayout } from './theme';
 import { Txt } from './ui';
 
-const Context = createContext<(message: string) => void>(() => undefined);
+type Show = (message: string, undo: () => unknown) => void;
+
+const Context = createContext<Show>(() => undefined);
+/** Kısa süre görünen, yapılan işlemi geri almaya yarayan bildirim. */
 export const useToast = () => useContext(Context);
 
-const VISIBLE_MS = 2200;
+const VISIBLE_MS = 5000;
+const TAB_BAR_HEIGHT = 56;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const { top } = useSafeAreaInsets();
-  const [message, setMessage] = useState('');
+  const { bottom } = useSafeAreaInsets();
+  const { sidebar } = useLayout();
+  const [toast, setToast] = useState<{ message: string; undo: () => unknown } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const slide = useRef(new Animated.Value(0)).current;
 
-  const move = useCallback(
-    (toValue: number) =>
-      Animated.timing(slide, { toValue, duration: 220, useNativeDriver: Platform.OS !== 'web' }),
-    [slide],
-  );
-  const show = useCallback(
-    (text: string) => {
-      clearTimeout(timer.current);
-      setMessage(text);
-      move(1).start();
-      timer.current = setTimeout(
-        () => move(0).start(({ finished }) => finished && setMessage('')),
-        VISIBLE_MS,
-      );
-    },
-    [move],
-  );
+  const show = useCallback<Show>((message, undo) => {
+    clearTimeout(timer.current);
+    setToast({ message, undo });
+    timer.current = setTimeout(() => setToast(null), VISIBLE_MS);
+  }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  const undo = () => {
+    toast?.undo();
+    setToast(null);
+  };
   return (
     <Context.Provider value={show}>
       {children}
-      <View accessibilityLiveRegion="polite" style={[styles.area, { top: top + 16 }]}>
-        {!!message && (
-          <Animated.View
-            style={[
-              styles.toast,
-              {
-                opacity: slide,
-                transform: [
-                  { translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) },
-                ],
-              },
-            ]}
-          >
-            <PartyPopper size={20} color="#FFC24B" />
-            <Txt weight="medium" color="#FFFFFF">
-              {message}
+      <View
+        accessibilityLiveRegion="polite"
+        style={[styles.area, { bottom: bottom + 16 + (sidebar ? 0 : TAB_BAR_HEIGHT) }]}
+      >
+        {toast && (
+          <View style={styles.toast}>
+            <Txt size={14} color="#FFFFFF" style={styles.message}>
+              {toast.message}
             </Txt>
-          </Animated.View>
+            <Pressable accessibilityRole="button" hitSlop={12} onPress={undo}>
+              <Txt size={14} weight="semibold" color="#A9D6BD">
+                Geri al
+              </Txt>
+            </Pressable>
+          </View>
         )}
       </View>
     </Context.Provider>
@@ -64,15 +56,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  area: { position: 'absolute', left: 16, right: 16, alignItems: 'center', pointerEvents: 'none' },
+  area: { position: 'absolute', left: 16, right: 16, alignItems: 'center', pointerEvents: 'box-none' },
   toast: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 20,
+    maxWidth: 420,
     backgroundColor: colors.ink,
-    borderRadius: 18,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    boxShadow: shadow.raised,
+    borderRadius: radius.control,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
   },
+  message: { flexShrink: 1 },
 });
