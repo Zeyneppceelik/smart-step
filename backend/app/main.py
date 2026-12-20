@@ -9,7 +9,7 @@ from sqlalchemy.orm import sessionmaker
 from app.domain.errors import DomainError, EmailTaken, InvalidCredentials, NotFound
 from app.infrastructure.config import Settings
 from app.infrastructure.security import Argon2Hasher, JwtTokenService
-from app.infrastructure.tables import metadata
+from app.infrastructure.tables import prepare_schema
 from app.presentation.routers import assistant, auth, habits, products, tasks
 
 STATUS = {NotFound: 404, EmailTaken: 409, InvalidCredentials: 401}
@@ -21,7 +21,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        metadata.create_all(engine)
+        prepare_schema(engine)
         yield
         engine.dispose()
 

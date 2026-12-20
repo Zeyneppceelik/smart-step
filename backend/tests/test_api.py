@@ -4,10 +4,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 
 from app.infrastructure.config import Settings
-from app.infrastructure.tables import metadata
+from app.infrastructure.tables import metadata, prepare_schema
 from app.main import create_app
 
 # Testler tabloları siler; bu yüzden yalnızca ayrı test veritabanı kullanılır.
@@ -68,6 +68,27 @@ def test_task_completion_stops_reminders(client):
     assert client.get("/assistant/reminders", headers=h).json() == []
 
 
+def test_task_priority(client):
+    h = sign_up(client)
+    task = client.post("/tasks", json={"title": "Fatura"}, headers=h).json()
+    assert task["priority"] == "normal"
+    body = {"title": "Fatura", "priority": "high"}
+    updated = client.put(f"/tasks/{task['id']}", json=body, headers=h).json()
+    assert updated["priority"] == "high"
+
+
+def test_priority_is_added_to_an_existing_database(client):
+    h = sign_up(client)
+    client.post("/tasks", json={"title": "Eski kayıt"}, headers=h)
+    engine = create_engine(URL)
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE tasks DROP COLUMN priority"))
+    prepare_schema(engine)
+    engine.dispose()
+    (task,) = client.get("/tasks", headers=h).json()
+    assert (task["title"], task["priority"]) == ("Eski kayıt", "normal")
+
+
 def test_habit_check_is_idempotent_and_reversible(client):
     h = sign_up(client)
     body = {"kind": "item", "title": "Anahtar", "days": [0, 1, 2, 3, 4, 5, 6], "time": "08:00"}
@@ -94,6 +115,7 @@ def test_product_status(client):
     [
         ("/tasks", {"title": "   "}),
         ("/tasks", {"title": "x", "due_at": "2030-01-01T10:00:00"}),  # saat dilimi yok
+        ("/tasks", {"title": "x", "priority": "acil"}),
         ("/habits", {"kind": "item", "title": "x", "days": [], "time": "08:00"}),
         ("/habits", {"kind": "item", "title": "x", "days": [7], "time": "08:00"}),
         ("/products", {"name": "x", "expires_on": "31.12.2030"}),

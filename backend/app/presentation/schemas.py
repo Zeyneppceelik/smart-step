@@ -13,7 +13,7 @@ from pydantic import (
     StringConstraints,
 )
 
-from app.domain.entities import HabitKind, ProductStatus
+from app.domain.entities import HabitKind, Priority, ProductStatus
 
 
 def _known_timezone(value: str) -> str:
@@ -69,6 +69,7 @@ class TaskIn(BaseModel):
     title: Title
     notes: str = Field("", max_length=1000)
     due_at: AwareDatetime | None = None
+    priority: Priority = Priority.NORMAL
 
 
 class TaskOut(Out):
@@ -76,6 +77,7 @@ class TaskOut(Out):
     title: str
     notes: str
     due_at: datetime | None
+    priority: Priority
     completed_at: datetime | None
 
 

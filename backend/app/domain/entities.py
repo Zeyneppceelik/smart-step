@@ -19,6 +19,12 @@ class ProductStatus(StrEnum):
     WASTED = "wasted"
 
 
+class Priority(StrEnum):
+    LOW = "low"
+    NORMAL = "normal"
+    HIGH = "high"
+
+
 @dataclass(eq=False, kw_only=True)
 class User:
     email: str
@@ -35,6 +41,7 @@ class Task:
     title: str
     notes: str = ""
     due_at: datetime | None = None
+    priority: Priority = Priority.NORMAL
     completed_at: datetime | None = None
     id: int | None = None
     created_at: datetime = field(default_factory=utcnow)

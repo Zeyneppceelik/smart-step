@@ -14,10 +14,20 @@ from sqlalchemy import (
     Table,
     Time,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import registry
 
-from app.domain.entities import Habit, HabitKind, HabitLog, Product, ProductStatus, Task, User
+from app.domain.entities import (
+    Habit,
+    HabitKind,
+    HabitLog,
+    Priority,
+    Product,
+    ProductStatus,
+    Task,
+    User,
+)
 
 mapper = registry()
 metadata = mapper.metadata
@@ -55,6 +65,7 @@ tasks = Table(
     Column("title", String(120), nullable=False),
     Column("notes", String(1000), nullable=False),
     Column("due_at", _stamp),
+    Column("priority", _enum(Priority), nullable=False, server_default="normal"),
     Column("completed_at", _stamp),
     Column("created_at", _stamp, nullable=False),
 )
@@ -90,6 +101,19 @@ products = Table(
     Column("status", _enum(ProductStatus), nullable=False),
     Column("closed_at", _stamp),
 )
+
+
+def prepare_schema(engine) -> None:
+    """Eksik tabloları oluşturur, sonradan eklenen sütunları mevcut veriyi koruyarak tamamlar."""
+    with engine.begin() as connection:
+        metadata.create_all(connection)
+        connection.execute(
+            text(
+                "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS "
+                "priority VARCHAR(20) NOT NULL DEFAULT 'normal'"
+            )
+        )
+
 
 for _cls, _table in (
     (User, users),

@@ -13,12 +13,12 @@ def list_tasks(service: Tasks):
 
 @router.post("", response_model=TaskOut, status_code=201)
 def create_task(body: TaskIn, service: Tasks):
-    return service.create(body.title, body.notes, body.due_at)
+    return service.create(body.title, body.notes, body.due_at, body.priority)
 
 
 @router.put("/{task_id}", response_model=TaskOut)
 def update_task(task_id: int, body: TaskIn, service: Tasks):
-    return service.update(task_id, body.title, body.notes, body.due_at)
+    return service.update(task_id, body.title, body.notes, body.due_at, body.priority)
 
 
 @router.put("/{task_id}/done", response_model=TaskOut)
