@@ -5,19 +5,16 @@ import { Dashboard, type Form } from '../../presentation/Dashboard';
 import { HabitForm } from '../../presentation/forms/HabitForm';
 import { ProductForm } from '../../presentation/forms/ProductForm';
 import { TaskForm } from '../../presentation/forms/TaskForm';
-import { Banner, Screen } from '../../presentation/ui';
+import { Alert, Screen } from '../../presentation/ui';
 
 export default function Today() {
   const { data, notificationsOff } = useAssistant();
   const [form, setForm] = useState<Form | null>(null);
   const close = () => setForm(null);
   return (
-    <Screen>
+    <Screen wide>
       {notificationsOff && (
-        <Banner
-          kind="warning"
-          text="Bildirimler kapalı. Hatırlatma almak için telefon ayarlarından Smart Step bildirimlerine izin ver."
-        />
+        <Alert text="Bildirimler kapalı. Hatırlatma almak için telefon ayarlarından Smart Step bildirimlerine izin ver." />
       )}
       {data && <Dashboard data={data} open={setForm} />}
       {form?.type === 'task' && <TaskForm task={form.task} forToday onClose={close} />}
