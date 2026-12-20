@@ -79,8 +79,10 @@ export function TabBar({ state, emitter, navigateToTab, insets }: Props) {
 
   if (!sidebar) {
     return (
-      <View accessibilityRole="tablist" style={[styles.bottom, { paddingBottom: 8 + insets.bottom }]}>
-        {tabs}
+      <View style={styles.bottomArea}>
+        <View accessibilityRole="tablist" style={[styles.bottom, { paddingBottom: 8 + insets.bottom }]}>
+          {tabs}
+        </View>
       </View>
     );
   }
@@ -130,6 +132,7 @@ function Account({ name, email }: { name: string; email: string }) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
+  bottomArea: { backgroundColor: colors.background },
   bottom: {
     flexDirection: 'row',
     paddingTop: 8,

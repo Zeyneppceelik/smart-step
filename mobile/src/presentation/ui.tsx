@@ -207,12 +207,12 @@ export function Banner(props: { text: string; kind: 'danger' | 'warning'; childr
   );
 }
 
-/** Genişliğe göre sütun sayısını kendisi belirleyen ızgara. */
-export function Grid(props: { min: number; gap?: number; children: ReactNode }) {
-  const { min, gap = 12 } = props;
+/** Sütun sayısını genişliğe ve en küçük kart boyuna göre belirleyen ızgara. */
+export function Grid(props: { min: number; max?: number; gap?: number; children: ReactNode }) {
+  const { min, max = Infinity, gap = 12 } = props;
   const [width, setWidth] = useState(0);
   const items = Children.toArray(props.children);
-  const columns = Math.max(1, Math.floor((width + gap) / (min + gap)));
+  const columns = Math.max(1, Math.min(max, Math.floor((width + gap) / (min + gap))));
   const size = width ? (width - gap * (columns - 1)) / columns : '100%';
   return (
     <View
