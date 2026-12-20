@@ -13,7 +13,7 @@ import { AppState } from 'react-native';
 import { ApiError, api, setToken } from '../data/api';
 import { clearNotifications, syncNotifications } from '../data/notifications';
 import { tokenStore } from '../data/tokenStore';
-import type { Habit, Product, Suggestion, Task, User } from '../domain/types';
+import type { Habit, Product, Reminder, Suggestion, Task, User } from '../domain/types';
 
 type Data = {
   user: User;
@@ -21,6 +21,7 @@ type Data = {
   habits: Habit[];
   products: Product[];
   suggestions: Suggestion[];
+  reminders: Reminder[];
 };
 
 type Assistant = {
@@ -76,7 +77,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         api.reminders(),
       ]);
       if (turn !== latest.current) return;
-      setData({ user, tasks, habits, products, suggestions });
+      setData({ user, tasks, habits, products, suggestions, reminders });
       setError(null);
       syncNotifications(reminders)
         .then((granted) => setNotificationsOff(!granted))

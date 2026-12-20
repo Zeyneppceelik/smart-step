@@ -1,10 +1,13 @@
 export type User = { id: number; email: string; name: string; timezone: string };
 
+export type Priority = 'low' | 'normal' | 'high';
+
 export type Task = {
   id: number;
   title: string;
   notes: string;
   due_at: string | null;
+  priority: Priority;
   completed_at: string | null;
 };
 
@@ -48,6 +51,6 @@ export type Suggestion = {
   new_time: string | null;
 };
 
-export type TaskInput = Pick<Task, 'title' | 'notes' | 'due_at'>;
+export type TaskInput = Pick<Task, 'title' | 'notes' | 'due_at' | 'priority'>;
 export type HabitInput = Pick<Habit, 'kind' | 'title' | 'days' | 'time'>;
 export type ProductInput = Pick<Product, 'name' | 'quantity' | 'expires_on'>;
