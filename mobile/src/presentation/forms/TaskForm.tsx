@@ -30,10 +30,11 @@ function nextHour(): string {
 type Props = { task?: Task; forToday?: boolean; onClose: () => void };
 
 export function TaskForm({ task, forToday = false, onClose }: Props) {
-  const { run } = useAssistant();
+  const { data, run } = useAssistant();
   const due = task?.due_at ? new Date(task.due_at) : null;
   const [title, setTitle] = useState(task?.title ?? '');
   const [notes, setNotes] = useState(task?.notes ?? '');
+  const [label, setLabel] = useState(task?.label ?? '');
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'normal');
   const [date, setDate] = useState(due ? showDate(isoDate(due)) : forToday ? inDays(0) : '');
   const [time, setTime] = useState(due ? clock(due) : forToday ? nextHour() : '');
@@ -43,6 +44,8 @@ export function TaskForm({ task, forToday = false, onClose }: Props) {
     setDate(inDays(n));
     if (!time) setTime(n === 0 ? nextHour() : '09:00');
   };
+
+  const labels = [...new Set((data?.tasks ?? []).map((t) => t.label).filter(Boolean))].slice(0, 5);
 
   const save = async () => {
     const day = parseDate(date);
@@ -57,7 +60,7 @@ export function TaskForm({ task, forToday = false, onClose }: Props) {
     if (Object.values(found).some(Boolean)) return false;
     const dueAt = day ? new Date(`${day}T${at}:00`).toISOString() : null;
     return run(() =>
-      api.saveTask({ title: title.trim(), notes: notes.trim(), due_at: dueAt, priority }, task?.id),
+      api.saveTask({ title: title.trim(), notes: notes.trim(), due_at: dueAt, priority, label: label.trim() }, task?.id),
     );
   };
 
@@ -76,6 +79,21 @@ export function TaskForm({ task, forToday = false, onClose }: Props) {
         placeholder="Elektrik faturasını öde"
         maxLength={120}
       />
+      <Field
+        label="Etiket (isteğe bağlı)"
+        value={label}
+        onChangeText={setLabel}
+        placeholder="Market"
+        maxLength={24}
+      />
+      {labels.length > 0 && (
+        <Choices
+          label="Kullandığın etiketler"
+          options={labels.map((value) => ({ value, label: value }))}
+          selected={[label]}
+          onPress={setLabel}
+        />
+      )}
       <Choices
         label="Öncelik"
         options={PRIORITY_OPTIONS}

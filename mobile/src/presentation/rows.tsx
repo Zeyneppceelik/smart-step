@@ -5,19 +5,19 @@ import { useAssistant } from '../application/AssistantProvider';
 import { api } from '../data/api';
 import {
   clock,
+  dayMonth,
   daysText,
   daysUntil,
   expiryText,
+  fromIso,
   isoDate,
   shortDay,
-  shortExpiry,
-  showDate,
 } from '../domain/dates';
 import { SOON_DAYS, URGENT_DAYS, isLate } from '../domain/today';
 import type { Habit, Priority, Product, Task } from '../domain/types';
 import { colors, useLayout } from './theme';
 import { useToast } from './Toast';
-import { Button, IconButton, ProgressBar, Row, Txt } from './ui';
+import { Button, Icon, IconButton, ProgressBar, Row, Txt } from './ui';
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   low: 'Düşük',
@@ -44,17 +44,21 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit: () => void }) {
       whenDetail={due && !isToday ? clock(due) : undefined}
       whenColor={isLate(task, now) ? colors.danger : undefined}
       title={task.title}
+      tag={task.label}
       detail={task.notes}
       done={done}
       onToggle={toggle}
       onEdit={onEdit}
       trailing={
-        <View style={styles.priority}>
-          <Flag size={13} color={high ? colors.danger : colors.control} />
-          <Txt size={13} color={high ? colors.danger : colors.muted}>
-            {PRIORITY_LABELS[task.priority]}
-          </Txt>
-        </View>
+        task.priority !== 'normal' &&
+        !done && (
+          <View style={styles.priority}>
+            <Icon as={Flag} size={14} color={high ? colors.danger : colors.control} />
+            <Txt size={13} color={high ? colors.danger : colors.muted}>
+              {PRIORITY_LABELS[task.priority]}
+            </Txt>
+          </View>
+        )
       }
     />
   );
@@ -78,8 +82,13 @@ export function HabitRow(props: { habit: Habit; full?: boolean; onEdit: () => vo
       }
       onEdit={onEdit}
       trailing={
-        full &&
-        success !== null && (
+        !full ? (
+          habit.kind === 'routine' && (
+            <Txt size={13} color={habit.done_today ? colors.primary : colors.muted}>
+              {habit.done_today ? 'Tamamlandı' : 'Bekliyor'}
+            </Txt>
+          )
+        ) : success !== null && (
           <View style={styles.rate}>
             <ProgressBar value={success} label={`${habit.title}, son 4 hafta`} />
             <Txt size={13} color={colors.muted}>
@@ -108,10 +117,10 @@ export function ProductRow({ product, onEdit }: { product: Product; onEdit: () =
   };
   return (
     <Row
-      when={shortExpiry(days)}
-      whenColor={expiryColor(days)}
+      when={dayMonth(fromIso(product.expires_on))}
       title={product.quantity ? `${product.name}, ${product.quantity}` : product.name}
-      detail={days < 0 ? `${showDate(product.expires_on)}, ${expiryText(days)}` : showDate(product.expires_on)}
+      detail={expiryText(days)}
+      detailColor={expiryColor(days)}
       onEdit={onEdit}
       trailing={
         <View style={styles.actions}>
@@ -155,7 +164,7 @@ export function ClosedProductRow({ product }: { product: Product }) {
 }
 
 const styles = StyleSheet.create({
-  priority: { flexDirection: 'row', alignItems: 'center', gap: 5, width: 66 },
+  priority: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
 });

@@ -12,16 +12,14 @@ const TEXT = {
     section: sections.items,
     intro: 'Evden çıkmadan 15 dakika önce hatırlatılır.',
     add: 'Eşya ekle',
-    emptyTitle: 'Henüz eşya eklemedin.',
-    emptyText: 'Anahtar, cüzdan ya da kimlik gibi unutmak istemediklerini yaz.',
+    empty: 'Henüz eşya yok.',
     emptyAction: 'İlk eşyayı ekle',
   },
   routine: {
     section: sections.routines,
     intro: 'Tekrar eden işlerin ve ne kadar düzenli gittikleri.',
     add: 'Rutin ekle',
-    emptyTitle: 'Henüz rutin eklemedin.',
-    emptyText: 'Her gün ya da haftanın belirli günlerinde yaptığın bir işle başla.',
+    empty: 'Henüz rutin yok.',
     emptyAction: 'İlk rutini ekle',
   },
 };
@@ -44,13 +42,7 @@ export function HabitsScreen({ kind }: { kind: HabitKind }) {
       <PageHeader title={text.section.title} text={text.intro} add={{ label: text.add, onPress: add }} />
       {!habits.length && (
         <Panel title="Bugün">
-          <Empty
-            icon={text.section.icon}
-            title={text.emptyTitle}
-            text={text.emptyText}
-            action={text.emptyAction}
-            onPress={add}
-          />
+          <Empty text={text.empty} action={text.emptyAction} onPress={add} />
         </Panel>
       )}
       {groups.map((g) => (

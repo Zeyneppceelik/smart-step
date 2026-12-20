@@ -5,7 +5,6 @@ import { daysUntil } from '../../domain/dates';
 import { SOON_DAYS } from '../../domain/today';
 import type { Product } from '../../domain/types';
 import { ProductForm } from '../../presentation/forms/ProductForm';
-import { sections } from '../../presentation/icons';
 import { ClosedProductRow, ProductRow } from '../../presentation/rows';
 import { Empty, PageHeader, Panel, Screen } from '../../presentation/ui';
 
@@ -35,13 +34,7 @@ export default function Products() {
       />
       {!active.length && (
         <Panel title="Elindekiler">
-          <Empty
-            icon={sections.products.icon}
-            title="Takip edilen ürün yok."
-            text="Aldığın ürünleri son kullanma tarihiyle ekle."
-            action="Yeni ürün yaz"
-            onPress={add}
-          />
+          <Empty text="Takip edilen ürün yok." action="Yeni ürün yaz" onPress={add} />
         </Panel>
       )}
       {groups.map(({ title, list }) => (

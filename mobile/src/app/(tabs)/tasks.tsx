@@ -5,7 +5,6 @@ import { daysUntil, isoDate } from '../../domain/dates';
 import { compareTasks, isLate } from '../../domain/today';
 import type { Task } from '../../domain/types';
 import { TaskForm } from '../../presentation/forms/TaskForm';
-import { sections } from '../../presentation/icons';
 import { TaskRow } from '../../presentation/rows';
 import { Empty, PageHeader, Panel, Screen } from '../../presentation/ui';
 
@@ -42,13 +41,7 @@ export default function Tasks() {
       />
       {!open.length && (
         <Panel title="Yapılacaklar">
-          <Empty
-            icon={sections.tasks.icon}
-            title="Yapılacak bir şey kalmadı."
-            text="Aklındaki işi yaz, tarih verirsen zamanında hatırlatılır."
-            action="Yeni görev yaz"
-            onPress={add}
-          />
+          <Empty text="Açık görev yok." action="Yeni görev yaz" onPress={add} />
         </Panel>
       )}
       {groups.map(({ title, list }) => (
