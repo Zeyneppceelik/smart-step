@@ -2,6 +2,7 @@ import { Check, Plus, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -17,6 +18,7 @@ import {
 } from 'react-native';
 
 import { useAssistant } from '../application/AssistantProvider';
+import { Pop, Reveal, useSmooth, webTransition } from './motion';
 import { colors, fonts, radius, useLayout } from './theme';
 
 export function Txt(
@@ -49,10 +51,12 @@ export function Press(
   props: Omit<PressableProps, 'style' | 'children'> & {
     style?: StyleProp<ViewStyle>;
     activeColor?: string;
+    /** Basılıyken hafifçe küçülür; butonlarda kullanılır. */
+    sink?: boolean;
     children: ReactNode;
   },
 ) {
-  const { style, activeColor = colors.hover, children, ...rest } = props;
+  const { style, activeColor = colors.hover, sink = false, children, ...rest } = props;
   const [hovered, setHovered] = useState(false);
   return (
     <Pressable
@@ -60,8 +64,10 @@ export function Press(
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       style={({ pressed }) => [
+        webTransition,
         style,
         (hovered || pressed) && !rest.disabled && { backgroundColor: activeColor },
+        sink && pressed && !rest.disabled && styles.sunk,
       ]}
     >
       {children}
@@ -93,6 +99,7 @@ export function Button(props: {
       accessibilityLabel={props.accessibilityLabel ?? label}
       disabled={disabled}
       hitSlop={small ? 6 : 0}
+      sink
       onPress={props.onPress}
       activeColor={
         { primary: '#1D4FD0', outline: colors.hover, quiet: colors.hover, danger: colors.dangerSoft }[kind]
@@ -128,6 +135,7 @@ export function IconButton(props: {
       accessibilityRole="button"
       accessibilityLabel={props.label}
       hitSlop={4}
+      sink
       onPress={props.onPress}
       style={styles.iconButton}
     >
@@ -150,6 +158,7 @@ export function Field({ label, error, ...input }: TextInputProps & { label: stri
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={[
+          webTransition,
           styles.input,
           input.multiline && styles.multiline,
           focused && styles.inputFocused,
@@ -217,6 +226,7 @@ export function Alert({ text, children }: { text: string; children?: ReactNode }
 
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   const percent = Math.round(value * 100);
+  const width = useSmooth(percent).interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] });
   return (
     <View
       accessibilityRole="progressbar"
@@ -224,7 +234,7 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
       accessibilityValue={{ min: 0, max: 100, now: percent }}
       style={styles.track}
     >
-      <View style={[styles.fill, { width: `${percent}%` }]} />
+      <Animated.View style={[styles.fill, { width }]} />
     </View>
   );
 }
@@ -295,7 +305,7 @@ export function Row(props: {
 }) {
   const { done = false, whenColor = colors.muted } = props;
   return (
-    <View style={styles.row}>
+    <Reveal offset={4} ms={200} style={styles.row}>
       <View style={styles.when}>
         <Txt size={13} weight="medium" color={done ? colors.muted : whenColor} numberOfLines={1}>
           {props.when}
@@ -315,9 +325,11 @@ export function Row(props: {
           onPress={props.onToggle}
           style={styles.checkArea}
         >
-          <View style={[styles.check, done && styles.checkDone]}>
-            {done && <Icon as={Check} size={14} color="#FFFFFF" />}
-          </View>
+          <Pop on={done}>
+            <View style={[webTransition, styles.check, done && styles.checkDone]}>
+              {done && <Icon as={Check} size={14} color="#FFFFFF" />}
+            </View>
+          </Pop>
         </Pressable>
       ) : (
         <View style={styles.noCheck} />
@@ -348,7 +360,7 @@ export function Row(props: {
         )}
       </Press>
       {props.trailing}
-    </View>
+    </Reveal>
   );
 }
 
@@ -364,7 +376,13 @@ export function Empty(props: { text: string; action: string; onPress: () => void
   );
 }
 
-export function Screen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+export function Screen(props: {
+  children: ReactNode;
+  wide?: boolean;
+  /** İçerik kendi giriş sırasını yönetiyorsa sayfa bütün olarak kaymaz. */
+  staged?: boolean;
+}) {
+  const { children, wide = false, staged = false } = props;
   const { data, error, refresh } = useAssistant();
   const { compact } = useLayout();
   const [refreshing, setRefreshing] = useState(false);
@@ -389,7 +407,9 @@ export function Screen({ children, wide = false }: { children: ReactNode; wide?:
           </Alert>
         )}
         {data
-          ? children
+          ? staged
+            ? children
+            : <Reveal style={styles.stack}>{children}</Reveal>
           : !error && <ActivityIndicator color={colors.primary} style={styles.loading} />}
       </ScrollView>
   );
@@ -525,6 +545,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   struck: { textDecorationLine: 'line-through' },
+  sunk: { transform: [{ scale: 0.97 }] },
   addRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -547,6 +568,7 @@ const styles = StyleSheet.create({
   },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { gap: 14, width: '100%', alignSelf: 'center' },
+  stack: { gap: 14 },
   contentCompact: { paddingHorizontal: 12, paddingVertical: 16 },
   contentWide: { paddingHorizontal: 28, paddingVertical: 22 },
   loading: { marginTop: 80 },

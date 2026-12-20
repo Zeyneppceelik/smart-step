@@ -12,7 +12,7 @@ export default function Today() {
   const [form, setForm] = useState<Form | null>(null);
   const close = () => setForm(null);
   return (
-    <Screen wide>
+    <Screen wide staged>
       {notificationsOff && (
         <Alert text="Bildirimler kapalı. Hatırlatma almak için telefon ayarlarından Smart Step bildirimlerine izin ver." />
       )}

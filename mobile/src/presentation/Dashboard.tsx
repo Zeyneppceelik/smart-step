@@ -8,6 +8,7 @@ import { api } from '../data/api';
 import { dayNote, greeting, isLate, summarize } from '../domain/today';
 import type { Habit, HabitKind, Product, Suggestion, Task } from '../domain/types';
 import { sections } from './icons';
+import { Reveal } from './motion';
 import { HabitRow, ProductRow, TaskRow } from './rows';
 import { SampleButton, isEmptyAccount } from './samples';
 import { colors, radius, useLayout } from './theme';
@@ -31,45 +32,54 @@ export function Dashboard({ data, open }: { data: Data; open: (form: Form) => vo
   const routines = <RoutinesPanel list={day.routines} open={open} />;
   const products = <ProductsPanel list={day.products} open={open} />;
 
+  // Bölümler yukarıdan aşağı sırayla yerine oturur; toplam süre kısa tutulur.
+  const step = (i: number) => i * 45;
   return (
     <>
-      <View>
+      <Reveal>
         <Heading size={compact ? 20 : 22}>
           {greeting(now.getHours())}, {data.user.name}
         </Heading>
         <Txt size={14} color={colors.muted}>
           {dayNote(day, now)}
         </Txt>
-      </View>
-      <Summary day={day} now={now} />
+      </Reveal>
+      <Reveal delay={step(1)}>
+        <Summary day={day} now={now} />
+      </Reveal>
       {isEmptyAccount(data) && (
-        <View style={styles.samples}>
+        <Reveal delay={step(2)} style={styles.samples}>
           <Txt size={14} color={colors.muted} style={styles.samplesText}>
             Hesabın boş. Örnek kayıtlarla başlayıp sonra düzenleyebilirsin.
           </Txt>
           <SampleButton />
-        </View>
+        </Reveal>
       )}
       {twoColumns ? (
         <>
           <View style={styles.pair}>
-            <View style={styles.half}>{tasks}</View>
-            <View style={styles.half}>{items}</View>
+            <Reveal delay={step(2)} style={styles.half}>{tasks}</Reveal>
+            <Reveal delay={step(3)} style={styles.half}>{items}</Reveal>
           </View>
           <View style={styles.pair}>
-            <View style={styles.half}>{routines}</View>
-            <View style={styles.half}>{products}</View>
+            <Reveal delay={step(4)} style={styles.half}>{routines}</Reveal>
+            <Reveal delay={step(5)} style={styles.half}>{products}</Reveal>
           </View>
         </>
       ) : (
         <>
-          {tasks}
-          {items}
-          {routines}
-          {products}
+          {[tasks, items, routines, products].map((panel, i) => (
+            <Reveal key={i} delay={step(i + 2)}>
+              {panel}
+            </Reveal>
+          ))}
         </>
       )}
-      {data.suggestions.length > 0 && <Suggestions list={data.suggestions} habits={data.habits} />}
+      {data.suggestions.length > 0 && (
+        <Reveal delay={step(6)}>
+          <Suggestions list={data.suggestions} habits={data.habits} />
+        </Reveal>
+      )}
     </>
   );
 }
@@ -106,9 +116,11 @@ function Summary({ day, now }: { day: Day; now: Date }) {
             style={[styles.cell, compact && styles.cellCompact, i > 0 && styles.cellDivider, marked && styles.cellMarked]}
             activeColor={marked ? colors.warningSoft : undefined}
           >
-            <Txt weight="semibold" size={16} color={marked ? colors.warning : colors.ink}>
-              {value}
-            </Txt>
+            <Reveal key={value} offset={5} ms={220}>
+              <Txt weight="semibold" size={16} color={marked ? colors.warning : colors.ink}>
+                {value}
+              </Txt>
+            </Reveal>
             <Txt size={13} color={marked ? colors.warning : colors.muted}>
               {cell.label}
             </Txt>
