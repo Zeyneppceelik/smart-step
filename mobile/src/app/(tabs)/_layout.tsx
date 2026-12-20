@@ -1,0 +1,36 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Tabs } from 'expo-router';
+
+import { colors } from '../../presentation/theme';
+
+const TABS = [
+  { name: 'index', title: 'Bugün', icon: 'today-outline' },
+  { name: 'tasks', title: 'Görevler', icon: 'checkbox-outline' },
+  { name: 'items', title: 'Eşyalar', icon: 'key-outline' },
+  { name: 'routines', title: 'Rutinler', icon: 'repeat-outline' },
+  { name: 'products', title: 'Ürünler', icon: 'nutrition-outline' },
+] as const;
+
+export default function TabLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line },
+      }}
+    >
+      {TABS.map(({ name, title, icon }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title,
+            tabBarIcon: ({ color, size }) => <Ionicons name={icon} color={color} size={size} />,
+          }}
+        />
+      ))}
+    </Tabs>
+  );
+}
