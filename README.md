@@ -30,7 +30,7 @@ Kurallar [reminder_engine.py](backend/app/domain/reminder_engine.py) dosyasında
 
 | Konu | Normal | Kişiselleştirilmiş |
 | --- | --- | --- |
-| Görev | 1 saat önce ve zamanında | Görevlerinin %40'ı gecikiyorsa 3 saat önce |
+| Görev (düşük, normal, yüksek öncelik) | 1 saat önce ve zamanında | Görevlerinin %40'ı gecikiyorsa 3 saat önce |
 | Eşya | Çıkıştan 15 dakika önce, tek bildirimde | Son 4 haftada %30 atlandıysa 30 dakika daha erken ek uyarı |
 | Rutin | Saatinde | Sık atlanıyorsa 30 dakika önce ek uyarı; genelde başka saatte yapılıyorsa yeni saat önerisi |
 | Ürün | 3 gün, 1 gün önce ve son gün, 09:00 | Ürünlerin %25'i çöpe gittiyse 5 gün önceden |
@@ -73,5 +73,5 @@ npm run typecheck
 
 - Bildirimler telefonda 14 günlük (en fazla 60 adet) planlanır ve uygulama her açıldığında yenilenir.
 - Android pil tasarrufu bildirimleri birkaç dakika geciktirebilir.
-- Tablolar ilk açılışta oluşturulur. Şema değişecekse Alembic gibi bir geçiş aracı eklenmelidir.
+- Tablolar ve sonradan eklenen sütunlar açılışta tamamlanır. Daha büyük şema değişiklikleri için Alembic gibi bir geçiş aracı eklenmelidir.
 - Yayına alırken API HTTPS arkasında çalıştırılmalı ve giriş denemelerine sınır konmalıdır.
