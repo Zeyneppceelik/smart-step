@@ -66,6 +66,23 @@ export function dueText(due: Date, today = new Date()): string {
   return `${day} ${clock(due)}`;
 }
 
+/** Ajandanın sol sütunu için kısa gün: Bugün, Yarın, Dün veya 18 Ara */
+export function shortDay(due: Date, today = new Date()): string {
+  const days = daysUntil(isoDate(due), today);
+  if (days === 0) return 'Bugün';
+  if (days === 1) return 'Yarın';
+  if (days === -1) return 'Dün';
+  return `${due.getDate()} ${MONTHS[due.getMonth()].slice(0, 3)}`;
+}
+
+/** Ürünün sol sütunu için kalan süre: Geçti, Bugün, Yarın veya 3 gün */
+export function shortExpiry(days: number): string {
+  if (days < 0) return 'Geçti';
+  if (days === 0) return 'Bugün';
+  if (days === 1) return 'Yarın';
+  return `${days} gün`;
+}
+
 export function daysText(days: number[]): string {
   if (days.length === 7) return 'Her gün';
   const key = days.join('');

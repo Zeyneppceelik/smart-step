@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { daysText, daysUntil, dueText, maskDate, maskTime, parseDate, parseTime } from './dates.ts';
+import { daysText, daysUntil, dueText, maskDate, maskTime, parseDate, parseTime, shortDay, shortExpiry } from './dates.ts';
 
 test('tarih çözümleme olmayan günleri reddeder', () => {
   assert.equal(parseDate('05.03.2026'), '2026-03-05');
@@ -27,6 +27,14 @@ test('kalan gün gece yarısına göre hesaplanır', () => {
   assert.equal(daysUntil('2026-03-06', lateNight), 1);
   assert.equal(daysUntil('2026-03-04', lateNight), -1);
   assert.equal(dueText(new Date(2026, 2, 6, 0, 5), lateNight), 'Yarın 00:05');
+});
+
+test('ajanda sütunu kısa gösterim', () => {
+  const today = new Date(2026, 11, 20, 10);
+  assert.equal(shortDay(new Date(2026, 11, 20, 23), today), 'Bugün');
+  assert.equal(shortDay(new Date(2026, 11, 19), today), 'Dün');
+  assert.equal(shortDay(new Date(2027, 7, 3), today), '3 Ağu');
+  assert.deepEqual([-2, 0, 1, 5].map(shortExpiry), ['Geçti', 'Bugün', 'Yarın', '5 gün']);
 });
 
 test('gün özeti', () => {

@@ -34,17 +34,13 @@ export function summarize(data: { tasks: Task[]; habits: Habit[]; products: Prod
     (p) => p.status === 'active' && daysUntil(p.expires_on, now) <= SOON_DAYS,
   );
   const doneTasks = tasks.filter((t) => t.completed_at).length;
-  const total = tasks.length + habits.length;
-  const done = doneTasks + habits.filter((h) => h.done_today).length;
   return {
     tasks,
     doneTasks,
     items: habits.filter((h) => h.kind === 'item'),
     routines: habits.filter((h) => h.kind === 'routine'),
     products,
-    total,
-    done,
-    progress: total ? done / total : 0,
+    total: tasks.length + habits.length,
   };
 }
 
@@ -55,10 +51,20 @@ export function greeting(hour: number): string {
   return 'İyi akşamlar';
 }
 
-export function motivation(done: number, total: number): string {
-  if (!total) return 'Bugün sakin. Yeni bir şey planlamak için güzel bir an.';
-  if (done === total) return 'Harikasın, bugünkü her şeyi tamamladın!';
-  if (!done) return 'Küçük bir adımla başla, gerisi gelir.';
-  if (done / total < 0.5) return 'Güzel başladın, böyle devam et.';
-  return `Çok az kaldı, yalnızca ${total - done} iş var.`;
+/** Günün durumunu en fazla iki cümleyle anlatır. */
+export function dayNote(day: ReturnType<typeof summarize>, now: Date): string {
+  const open = day.tasks.length - day.doneTasks;
+  const late = day.tasks.filter((t) => isLate(t, now)).length;
+  const urgent = day.products.filter((p) => daysUntil(p.expires_on, now) <= URGENT_DAYS).length;
+  const notes: string[] = [];
+
+  if (open) notes.push(`Bugün seni bekleyen ${open} görev var${late ? `, ${late} tanesi gecikti` : ''}.`);
+  else if (day.doneTasks) notes.push('Bugünkü görevlerin bitti.');
+  if (day.items.some((h) => !h.done_today)) {
+    notes.push('Evden çıkmadan önce eşyalarını kontrol etmeyi unutma.');
+  }
+  if (urgent) notes.push(`${urgent} ürünün süresi doldu ya da dolmak üzere.`);
+  if (notes.length) return notes.slice(0, 2).join(' ');
+  if (day.routines.some((h) => !h.done_today)) return 'Bugün yalnızca rutinlerin kaldı.';
+  return day.total ? 'Bugün için her şey tamam.' : 'Bugün için planlanmış bir şey yok.';
 }
