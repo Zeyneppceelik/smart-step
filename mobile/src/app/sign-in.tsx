@@ -1,25 +1,15 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAssistant } from '../application/AssistantProvider';
 import { ApiError, api } from '../data/api';
-import { sections, type Section } from '../presentation/icons';
-import { Brand } from '../presentation/TabBar';
-import { colors, shadow, tones, useLayout } from '../presentation/theme';
-import { Banner, Button, Field, Heading, IconTile, Txt } from '../presentation/ui';
-
-const FEATURES: [Section, string][] = [
-  ['tasks', 'Görevlerin zamanında aklına gelsin'],
-  ['items', 'Evden eksiksiz çık'],
-  ['routines', 'Alışkanlıkların düzene girsin'],
-  ['products', 'Hiçbir ürün çöpe gitmesin'],
-];
+import { Logo } from '../presentation/Logo';
+import { colors, radius } from '../presentation/theme';
+import { Alert, Button, Field, Heading, Txt } from '../presentation/ui';
 
 export default function SignIn() {
   const { signIn } = useAssistant();
-  const { sidebar: wide } = useLayout();
   const [isNew, setIsNew] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -52,104 +42,75 @@ export default function SignIn() {
   };
 
   return (
-    <LinearGradient
-      colors={tones.violet.gradient}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.screen}
-    >
-      <SafeAreaView style={styles.screen}>
-        <KeyboardAvoidingView
-          style={styles.screen}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
-          <ScrollView
-            contentContainerStyle={[styles.content, wide && styles.wide]}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View style={[styles.intro, wide && styles.introWide]}>
-              <Brand light />
-              <Heading size={wide ? 40 : 25} weight="bold" color="#FFFFFF">
-                Sen yaşa, hatırlamayı bana bırak.
-              </Heading>
-              {wide &&
-                FEATURES.map(([section, text]) => (
-                  <View key={section} style={styles.feature}>
-                    <IconTile
-                      icon={sections[section].icon}
-                      color={tones[sections[section].tone].main}
-                      background="#FFFFFF"
-                    />
-                    <Txt size={17} weight="medium" color="#FFFFFF">
-                      {text}
-                    </Txt>
-                  </View>
-                ))}
+    <SafeAreaView style={styles.screen}>
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Logo />
+          <View style={styles.form}>
+            <View>
+              <Heading size={20}>{isNew ? 'Hesap oluştur' : 'Giriş yap'}</Heading>
+              <Txt size={14} color={colors.muted}>
+                Görevlerin, eşyaların, rutinlerin ve ürünlerin tek yerde.
+              </Txt>
             </View>
-            <View style={styles.card}>
-              <Heading size={22} weight="bold">
-                {isNew ? 'Hesabını oluştur' : 'Tekrar hoş geldin'}
-              </Heading>
-              {!!error && <Banner kind="danger" text={error} />}
-              {isNew && (
-                <Field
-                  label="Adın"
-                  value={name}
-                  onChangeText={setName}
-                  autoComplete="name"
-                  maxLength={80}
-                />
-              )}
+            {!!error && <Alert text={error} />}
+            {isNew && (
               <Field
-                label="E-posta"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                autoComplete="email"
-                keyboardType="email-address"
+                label="Adın"
+                value={name}
+                onChangeText={setName}
+                autoComplete="name"
+                maxLength={80}
               />
-              <Field
-                label={isNew ? 'Şifre (en az 8 karakter)' : 'Şifre'}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoComplete={isNew ? 'new-password' : 'current-password'}
-                maxLength={128}
-                onSubmitEditing={submit}
-              />
-              <Button label={isNew ? 'Hesap oluştur' : 'Giriş yap'} busy={busy} onPress={submit} />
-              <Button
-                kind="ghost"
-                label={isNew ? 'Zaten hesabım var' : 'Yeni hesap oluştur'}
-                disabled={busy}
-                onPress={() => {
-                  setIsNew(!isNew);
-                  setError('');
-                }}
-              />
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </LinearGradient>
+            )}
+            <Field
+              label="E-posta"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+            />
+            <Field
+              label={isNew ? 'Şifre (en az 8 karakter)' : 'Şifre'}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete={isNew ? 'new-password' : 'current-password'}
+              maxLength={128}
+              onSubmitEditing={submit}
+            />
+            <Button label={isNew ? 'Hesap oluştur' : 'Giriş yap'} busy={busy} onPress={submit} />
+            <Button
+              kind="quiet"
+              label={isNew ? 'Zaten hesabım var' : 'Yeni hesap oluştur'}
+              disabled={busy}
+              onPress={() => {
+                setIsNew(!isNew);
+                setError('');
+              }}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 24, padding: 20 },
-  wide: { flexDirection: 'row', gap: 80, padding: 40 },
-  intro: { gap: 16, width: '100%', maxWidth: 440 },
-  introWide: { gap: 22, flexShrink: 1 },
-  feature: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  card: {
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 20, padding: 16 },
+  form: {
     width: '100%',
-    maxWidth: 440,
-    flexShrink: 1,
+    maxWidth: 380,
     gap: 16,
     padding: 24,
-    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
     backgroundColor: colors.surface,
-    boxShadow: shadow.raised,
   },
 });

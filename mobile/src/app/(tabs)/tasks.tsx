@@ -4,9 +4,10 @@ import { useAssistant } from '../../application/AssistantProvider';
 import { daysUntil, isoDate } from '../../domain/dates';
 import { compareTasks, isLate } from '../../domain/today';
 import type { Task } from '../../domain/types';
-import { TaskCard } from '../../presentation/cards';
 import { TaskForm } from '../../presentation/forms/TaskForm';
-import { Empty, Grid, PageHeader, Panel, Screen } from '../../presentation/ui';
+import { sections } from '../../presentation/icons';
+import { TaskRow } from '../../presentation/rows';
+import { Empty, PageHeader, Panel, Screen } from '../../presentation/ui';
 
 const RECENT_DONE = 20;
 
@@ -35,29 +36,26 @@ export default function Tasks() {
   return (
     <Screen>
       <PageHeader
-        section="tasks"
-        text={open.length ? `${open.length} görev seni bekliyor` : 'Bekleyen görevin yok'}
-        addLabel="Görev ekle"
-        onAdd={add}
+        title="Görevler"
+        text={open.length ? `${open.length} açık görev` : 'Açık görevin yok.'}
+        add={{ label: 'Görev ekle', onPress: add }}
       />
       {!open.length && (
-        <Panel section="tasks" title="Yapılacaklar">
+        <Panel title="Yapılacaklar">
           <Empty
-            section="tasks"
-            title="Listen tertemiz"
-            text="Aklındaki işi ekle, zamanı gelince hatırlatayım."
+            icon={sections.tasks.icon}
+            title="Yapılacak bir şey kalmadı."
+            text="Aklındaki işi yaz, tarih verirsen zamanında hatırlatılır."
             action="Yeni görev yaz"
             onPress={add}
           />
         </Panel>
       )}
       {groups.map(({ title, list }) => (
-        <Panel key={title} section="tasks" title={title} hint={`${list.length} görev`}>
-          <Grid min={300}>
-            {list.map((t) => (
-              <TaskCard key={t.id} task={t} onEdit={() => setEditing(t)} />
-            ))}
-          </Grid>
+        <Panel key={title} title={title} note={`${list.length}`}>
+          {list.map((t) => (
+            <TaskRow key={t.id} task={t} onEdit={() => setEditing(t)} />
+          ))}
         </Panel>
       ))}
       {editing && (

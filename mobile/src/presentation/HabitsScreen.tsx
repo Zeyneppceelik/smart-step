@@ -2,34 +2,31 @@ import { useState } from 'react';
 
 import { useAssistant } from '../application/AssistantProvider';
 import type { Habit, HabitKind } from '../domain/types';
-import { HabitCard } from './cards';
 import { HabitForm } from './forms/HabitForm';
-import { Empty, Grid, PageHeader, Panel, Screen } from './ui';
+import { sections } from './icons';
+import { HabitRow } from './rows';
+import { Empty, PageHeader, Panel, Screen } from './ui';
 
 const TEXT = {
   item: {
-    section: 'items',
-    intro: 'Evden çıkmadan 15 dakika önce hatırlatırım',
+    section: sections.items,
+    intro: 'Evden çıkmadan 15 dakika önce hatırlatılır.',
     add: 'Eşya ekle',
-    today: 'Bugün yanına al',
-    others: 'Diğer günler',
-    emptyTitle: 'Çantan boş görünüyor',
-    emptyText: 'Yanından ayırmak istemediğin ilk eşyayı ekle.',
+    emptyTitle: 'Henüz eşya eklemedin.',
+    emptyText: 'Anahtar, cüzdan ya da kimlik gibi unutmak istemediklerini yaz.',
     emptyAction: 'İlk eşyayı ekle',
   },
   routine: {
-    section: 'routines',
-    intro: 'Alışkanlıklarını izler, saatini sana göre öneririm',
+    section: sections.routines,
+    intro: 'Tekrar eden işlerin ve ne kadar düzenli gittikleri.',
     add: 'Rutin ekle',
-    today: 'Bugünkü rutinler',
-    others: 'Diğer günler',
-    emptyTitle: 'Yeni bir alışkanlığa ne dersin?',
-    emptyText: 'Küçük başla: günde bir bardak su bile olur.',
+    emptyTitle: 'Henüz rutin eklemedin.',
+    emptyText: 'Her gün ya da haftanın belirli günlerinde yaptığın bir işle başla.',
     emptyAction: 'İlk rutini ekle',
   },
-} as const;
+};
 
-/** Eşyalar ve rutinler aynı davranışı paylaşır; yalnızca metin ve renk değişir. */
+/** Eşyalar ve rutinler aynı davranışı paylaşır; yalnızca metinler değişir. */
 export function HabitsScreen({ kind }: { kind: HabitKind }) {
   const { data } = useAssistant();
   const [editing, setEditing] = useState<Habit | 'new' | null>(null);
@@ -37,19 +34,18 @@ export function HabitsScreen({ kind }: { kind: HabitKind }) {
   const add = () => setEditing('new');
   const habits = (data?.habits ?? []).filter((h) => h.kind === kind);
   const today = habits.filter((h) => h.today);
-  const done = today.filter((h) => h.done_today).length;
   const groups = [
-    { title: text.today, hint: `${done}/${today.length} tamam`, habits: today },
-    { title: text.others, hint: undefined, habits: habits.filter((h) => !h.today) },
-  ].filter((g) => g.habits.length);
+    { title: 'Bugün', note: `${today.filter((h) => h.done_today).length}/${today.length}`, list: today },
+    { title: 'Diğer günler', note: undefined, list: habits.filter((h) => !h.today) },
+  ].filter((g) => g.list.length);
 
   return (
     <Screen>
-      <PageHeader section={text.section} text={text.intro} addLabel={text.add} onAdd={add} />
+      <PageHeader title={text.section.title} text={text.intro} add={{ label: text.add, onPress: add }} />
       {!habits.length && (
-        <Panel section={text.section} title={text.today}>
+        <Panel title="Bugün">
           <Empty
-            section={text.section}
+            icon={text.section.icon}
             title={text.emptyTitle}
             text={text.emptyText}
             action={text.emptyAction}
@@ -58,12 +54,10 @@ export function HabitsScreen({ kind }: { kind: HabitKind }) {
         </Panel>
       )}
       {groups.map((g) => (
-        <Panel key={g.title} section={text.section} title={g.title} hint={g.hint}>
-          <Grid min={300}>
-            {g.habits.map((h) => (
-              <HabitCard key={h.id} habit={h} onEdit={() => setEditing(h)} />
-            ))}
-          </Grid>
+        <Panel key={g.title} title={g.title} note={g.note}>
+          {g.list.map((h) => (
+            <HabitRow key={h.id} full habit={h} onEdit={() => setEditing(h)} />
+          ))}
         </Panel>
       ))}
       {editing && (
