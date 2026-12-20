@@ -5,7 +5,7 @@ import { api } from '../../data/api';
 import { addDays, isoDate, maskDate, parseDate, showDate } from '../../domain/dates';
 import type { Product } from '../../domain/types';
 import { FormSheet } from '../Sheet';
-import { Chips, Field } from '../ui';
+import { Choices, Field } from '../ui';
 
 const DATE_SHORTCUTS = [
   { value: 3, label: '3 gün' },
@@ -41,7 +41,6 @@ export function ProductForm({ product, onClose }: { product?: Product; onClose: 
   return (
     <FormSheet
       title={product ? 'Ürünü düzenle' : 'Yeni ürün'}
-      tone="orange"
       onClose={onClose}
       onSave={save}
       onDelete={product && (() => run(() => api.deleteProduct(product.id)))}
@@ -69,8 +68,8 @@ export function ProductForm({ product, onClose }: { product?: Product; onClose: 
         placeholder="GG.AA.YYYY"
         keyboardType="number-pad"
       />
-      <Chips
-        tone="orange"
+      <Choices
+        label="Kısayol"
         options={DATE_SHORTCUTS}
         selected={DATE_SHORTCUTS.map((s) => s.value).filter((n) => inDays(n) === date)}
         onPress={(n) => setDate(inDays(n))}

@@ -1,34 +1,48 @@
-import { Trash2 } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Alert as NativeAlert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAssistant } from '../application/AssistantProvider';
-import { colors, shadow, useLayout, type Tone } from './theme';
-import { Banner, Button, CloseButton, Heading } from './ui';
+import { colors, useLayout } from './theme';
+import { Alert, Button, Heading, IconButton } from './ui';
 
 /** Telefonda alttan açılan, geniş ekranda ortalanan pencere. */
-export function Sheet(props: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet(props: {
+  title: string;
+  onClose: () => void;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
   const { compact } = useLayout();
   return (
-    <Modal transparent animationType={compact ? 'slide' : 'fade'} onRequestClose={props.onClose}>
+    <Modal transparent animationType={compact ? 'slide' : 'none'} onRequestClose={props.onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={[styles.backdrop, { justifyContent: compact ? 'flex-end' : 'center' }]}
       >
         <SafeAreaView
           edges={compact ? ['top', 'bottom'] : []}
-          style={[styles.sheet, !compact && styles.dialog]}
+          style={[styles.sheet, compact ? styles.bottomSheet : styles.dialog]}
         >
           <View style={styles.header}>
-            <Heading size={21} weight="bold" style={styles.grow}>
+            <Heading size={17} style={styles.grow}>
               {props.title}
             </Heading>
-            <CloseButton onPress={props.onClose} />
+            <IconButton icon={X} label="Kapat" onPress={props.onClose} />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
             {props.children}
           </ScrollView>
+          {props.footer && <View style={styles.footer}>{props.footer}</View>}
         </SafeAreaView>
       </KeyboardAvoidingView>
     </Modal>
@@ -37,7 +51,6 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
 
 export function FormSheet(props: {
   title: string;
-  tone: Tone;
   onClose: () => void;
   /** Kaydetme başarılıysa true döner ve pencere kapanır. */
   onSave: () => Promise<boolean>;
@@ -52,33 +65,37 @@ export function FormSheet(props: {
     setBusy(false);
     if (ok) props.onClose();
   };
-  return (
-    <Sheet title={props.title} onClose={props.onClose}>
-      {!!error && <Banner kind="danger" text={error} />}
-      {props.children}
-      <Button tone={props.tone} label="Kaydet" busy={busy} onPress={() => submit(props.onSave)} />
+  const footer = (
+    <>
       {props.onDelete && (
         <Button
-          tone="danger"
-          kind="ghost"
-          icon={Trash2}
+          kind="danger"
           label="Sil"
           disabled={busy}
           onPress={() => confirmDelete(() => submit(props.onDelete!))}
         />
       )}
+      <View style={styles.grow} />
+      <Button kind="quiet" label="Vazgeç" disabled={busy} onPress={props.onClose} />
+      <Button label="Kaydet" busy={busy} onPress={() => submit(props.onSave)} />
+    </>
+  );
+  return (
+    <Sheet title={props.title} onClose={props.onClose} footer={footer}>
+      {!!error && <Alert text={error} />}
+      {props.children}
     </Sheet>
   );
 }
 
 function confirmDelete(onConfirm: () => void) {
   const question = 'Bu kayıt kalıcı olarak silinecek.';
-  // Alert web'de çalışmaz.
+  // Yerel uyarı penceresi web'de çalışmaz.
   if (Platform.OS === 'web') {
     if (window.confirm(question)) onConfirm();
     return;
   }
-  Alert.alert('Silinsin mi?', question, [
+  NativeAlert.alert('Silinsin mi?', question, [
     { text: 'Vazgeç', style: 'cancel' },
     { text: 'Sil', style: 'destructive', onPress: onConfirm },
   ]);
@@ -86,17 +103,29 @@ function confirmDelete(onConfirm: () => void) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  backdrop: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(29,27,56,0.5)' },
-  sheet: {
-    maxHeight: '92%',
-    width: '100%',
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 18,
+  backdrop: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(31,38,34,0.4)' },
+  sheet: { maxHeight: '90%', width: '100%', backgroundColor: colors.surface },
+  bottomSheet: { borderTopLeftRadius: 12, borderTopRightRadius: 12 },
+  dialog: {
+    maxWidth: 480,
+    borderRadius: 10,
+    boxShadow: '0px 12px 40px rgba(31, 38, 34, 0.18)',
   },
-  dialog: { maxWidth: 520, borderRadius: 28, paddingHorizontal: 26, boxShadow: shadow.raised },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  body: { gap: 16, paddingTop: 14, paddingBottom: 24 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 20,
+    paddingRight: 12,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  body: { gap: 16, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20 },
+  footer: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
 });

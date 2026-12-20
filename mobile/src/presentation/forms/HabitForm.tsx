@@ -5,12 +5,10 @@ import { api } from '../../data/api';
 import { SHORT_DAYS, maskTime, parseTime } from '../../domain/dates';
 import type { Habit, HabitKind } from '../../domain/types';
 import { FormSheet } from '../Sheet';
-import { colors } from '../theme';
-import { Chips, Field, Txt } from '../ui';
+import { Choices, Field } from '../ui';
 
 const TEXT = {
   item: {
-    tone: 'turquoise',
     create: 'Yeni eşya',
     edit: 'Eşyayı düzenle',
     title: 'Eşya',
@@ -19,7 +17,6 @@ const TEXT = {
     defaultTime: '08:00',
   },
   routine: {
-    tone: 'mint',
     create: 'Yeni rutin',
     edit: 'Rutini düzenle',
     title: 'Rutin',
@@ -56,7 +53,6 @@ export function HabitForm({ kind, habit, onClose }: Props) {
   return (
     <FormSheet
       title={habit ? text.edit : text.create}
-      tone={text.tone}
       onClose={onClose}
       onSave={save}
       onDelete={habit && (() => run(() => api.deleteHabit(habit.id)))}
@@ -77,17 +73,13 @@ export function HabitForm({ kind, habit, onClose }: Props) {
         placeholder="SS:DD"
         keyboardType="number-pad"
       />
-      <Chips
-        tone={text.tone}
+      <Choices
+        label="Günler"
+        error={errors.days}
         options={DAY_OPTIONS}
         selected={days}
         onPress={(d) => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())}
       />
-      {!!errors.days && (
-        <Txt size={13} color={colors.danger}>
-          {errors.days}
-        </Txt>
-      )}
     </FormSheet>
   );
 }

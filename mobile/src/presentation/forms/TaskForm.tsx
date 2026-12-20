@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useAssistant } from '../../application/AssistantProvider';
 import { api } from '../../data/api';
 import { addDays, clock, isoDate, maskDate, maskTime, parseDate, parseTime, showDate } from '../../domain/dates';
 import type { Priority, Task } from '../../domain/types';
-import { priorities } from '../priorities';
+import { PRIORITY_LABELS } from '../rows';
 import { FormSheet } from '../Sheet';
-import { Chips, Field, Txt } from '../ui';
+import { Choices, Field } from '../ui';
 
 const DATE_SHORTCUTS = [
   { value: 0, label: 'Bugün' },
@@ -16,8 +16,7 @@ const DATE_SHORTCUTS = [
 ];
 const PRIORITY_OPTIONS = (['low', 'normal', 'high'] as Priority[]).map((value) => ({
   value,
-  label: priorities[value].label,
-  color: priorities[value].color,
+  label: PRIORITY_LABELS[value],
 }));
 
 const inDays = (n: number) => showDate(isoDate(addDays(new Date(), n)));
@@ -65,7 +64,6 @@ export function TaskForm({ task, forToday = false, onClose }: Props) {
   return (
     <FormSheet
       title={task ? 'Görevi düzenle' : 'Yeni görev'}
-      tone="blue"
       onClose={onClose}
       onSave={save}
       onDelete={task && (() => run(() => api.deleteTask(task.id)))}
@@ -78,34 +76,40 @@ export function TaskForm({ task, forToday = false, onClose }: Props) {
         placeholder="Elektrik faturasını öde"
         maxLength={120}
       />
-      <View style={{ gap: 6 }}>
-        <Txt weight="medium" size={14}>
-          Öncelik
-        </Txt>
-        <Chips options={PRIORITY_OPTIONS} selected={[priority]} onPress={setPriority} />
-      </View>
-      <Chips
-        tone="blue"
+      <Choices
+        label="Öncelik"
+        options={PRIORITY_OPTIONS}
+        selected={[priority]}
+        onPress={setPriority}
+      />
+      <Choices
+        label="Ne zaman?"
         options={DATE_SHORTCUTS}
         selected={DATE_SHORTCUTS.map((s) => s.value).filter((n) => inDays(n) === date)}
         onPress={pickDay}
       />
-      <Field
-        label="Tarih (isteğe bağlı)"
-        value={date}
-        onChangeText={(t) => setDate(maskDate(t))}
-        error={errors.date}
-        placeholder="GG.AA.YYYY"
-        keyboardType="number-pad"
-      />
-      <Field
-        label="Saat (boşsa 09:00)"
-        value={time}
-        onChangeText={(t) => setTime(maskTime(t))}
-        error={errors.time}
-        placeholder="SS:DD"
-        keyboardType="number-pad"
-      />
+      <View style={styles.pair}>
+        <View style={styles.half}>
+          <Field
+            label="Tarih (isteğe bağlı)"
+            value={date}
+            onChangeText={(t) => setDate(maskDate(t))}
+            error={errors.date}
+            placeholder="GG.AA.YYYY"
+            keyboardType="number-pad"
+          />
+        </View>
+        <View style={styles.half}>
+          <Field
+            label="Saat (boşsa 09:00)"
+            value={time}
+            onChangeText={(t) => setTime(maskTime(t))}
+            error={errors.time}
+            placeholder="SS:DD"
+            keyboardType="number-pad"
+          />
+        </View>
+      </View>
       <Field
         label="Not (isteğe bağlı)"
         value={notes}
@@ -116,3 +120,8 @@ export function TaskForm({ task, forToday = false, onClose }: Props) {
     </FormSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  pair: { flexDirection: 'row', gap: 12 },
+  half: { flex: 1 },
+});
