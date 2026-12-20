@@ -1,5 +1,5 @@
 import type { Tabs } from 'expo-router';
-import { LogOut } from 'lucide-react-native';
+import { LogOut, Settings, type LucideIcon } from 'lucide-react-native';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -8,7 +8,7 @@ import { summarize } from '../domain/today';
 import { sections, type Section } from './icons';
 import { Logo } from './Logo';
 import { colors, radius, useLayout } from './theme';
-import { IconButton, Press, Txt } from './ui';
+import { Icon, Press, Txt } from './ui';
 
 type Props = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -17,7 +17,7 @@ export const sectionOf = (route: string) => (route === 'index' ? 'today' : route
 /** Geniş ekranda yan menü, dar ekranda alt menü. */
 export function TabBar({ state, emitter, navigateToTab, insets }: Props) {
   const { sidebar } = useLayout();
-  const { data } = useAssistant();
+  const { data, signOut } = useAssistant();
   const day = data && summarize(data, new Date());
   const pending: Partial<Record<Section, number>> = day
     ? {
@@ -28,44 +28,30 @@ export function TabBar({ state, emitter, navigateToTab, insets }: Props) {
       }
     : {};
 
-  const tabs = state.routes.map((route, i) => {
-    const focused = state.index === i;
-    const section = sectionOf(route.name);
-    const { title, icon: Icon } = sections[section];
-    const count = pending[section] ?? 0;
-    const press = () => {
-      const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-      if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-    };
-    return (
-      <Press
-        key={route.key}
-        accessibilityRole="tab"
-        accessibilityLabel={count ? `${title}, ${count} bekleyen` : title}
-        accessibilityState={{ selected: focused }}
-        aria-selected={focused}
-        onPress={press}
-        activeColor={sidebar ? (focused ? colors.primarySoft : '#EAEDEA') : 'transparent'}
-        style={sidebar ? [styles.sideTab, focused && styles.sideTabActive] : styles.bottomTab}
-      >
-        <Icon size={sidebar ? 18 : 21} color={focused ? colors.primary : colors.muted} />
-        <Txt
-          size={sidebar ? 14 : 11}
-          weight={focused ? 'semibold' : 'medium'}
-          color={focused ? colors.primary : sidebar ? colors.ink : colors.muted}
-          numberOfLines={1}
-          style={sidebar && styles.grow}
-        >
-          {title}
-        </Txt>
-        {sidebar && count > 0 && (
-          <Txt size={13} color={focused ? colors.primary : colors.muted}>
-            {count}
-          </Txt>
-        )}
-      </Press>
-    );
-  });
+  const open = (key: string, focused: boolean) => {
+    const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
+    if (!focused && !event.defaultPrevented) navigateToTab(key);
+  };
+  const focusedKey = state.routes[state.index].key;
+  const settings = state.routes.find((route) => route.name === 'settings');
+
+  const tabs = state.routes
+    .filter((route) => route !== settings)
+    .map((route) => {
+      const focused = route.key === focusedKey;
+      const section = sectionOf(route.name);
+      const Tab = sidebar ? SideTab : BottomTab;
+      return (
+        <Tab
+          key={route.key}
+          role="tab"
+          {...sections[section]}
+          count={pending[section]}
+          focused={focused}
+          onPress={() => open(route.key, focused)}
+        />
+      );
+    });
 
   if (!sidebar) {
     return (
@@ -75,32 +61,77 @@ export function TabBar({ state, emitter, navigateToTab, insets }: Props) {
     );
   }
   return (
-    <View style={[styles.side, { paddingTop: 24 + insets.top }]}>
+    <View style={[styles.side, { paddingTop: insets.top }]}>
       <View style={styles.logo}>
         <Logo />
       </View>
       <View accessibilityRole="tablist" style={styles.sideTabs}>
         {tabs}
       </View>
-      {data && <Account name={data.user.name} email={data.user.email} />}
+      <View style={styles.sideFooter}>
+        {settings && (
+          <SideTab
+            role="button"
+            title="Ayarlar"
+            icon={Settings}
+            focused={settings.key === focusedKey}
+            onPress={() => open(settings.key, settings.key === focusedKey)}
+          />
+        )}
+        <SideTab role="button" title="Çıkış" icon={LogOut} focused={false} onPress={signOut} />
+      </View>
     </View>
   );
 }
 
-function Account({ name, email }: { name: string; email: string }) {
-  const { signOut } = useAssistant();
+type TabProps = {
+  role: 'tab' | 'button';
+  title: string;
+  icon: LucideIcon;
+  count?: number;
+  focused: boolean;
+  onPress: () => void;
+};
+
+const a11y = ({ role, title, count, focused }: TabProps) => ({
+  accessibilityRole: role,
+  accessibilityLabel: count ? `${title}, ${count} bekleyen` : title,
+  accessibilityState: { selected: focused },
+  ...(role === 'tab' && { 'aria-selected': focused }),
+});
+
+function SideTab(props: TabProps) {
+  const { title, icon, count = 0, focused, onPress } = props;
+  const color = focused ? colors.primary : colors.ink;
   return (
-    <View style={styles.account}>
-      <View style={styles.grow}>
-        <Txt size={14} weight="medium" numberOfLines={1}>
-          {name}
+    <Press
+      {...a11y(props)}
+      onPress={onPress}
+      activeColor={focused ? colors.primarySoft : colors.hover}
+      style={[styles.sideTab, focused && styles.sideTabActive]}
+    >
+      <Icon as={icon} color={focused ? colors.primary : colors.muted} />
+      <Txt size={14} weight={focused ? 'medium' : 'regular'} color={color} style={styles.grow}>
+        {title}
+      </Txt>
+      {count > 0 && (
+        <Txt size={13} color={focused ? colors.primary : colors.muted}>
+          {count}
         </Txt>
-        <Txt size={12} color={colors.muted} numberOfLines={1}>
-          {email}
-        </Txt>
-      </View>
-      <IconButton icon={LogOut} label="Çıkış yap" onPress={signOut} />
-    </View>
+      )}
+    </Press>
+  );
+}
+
+function BottomTab(props: TabProps) {
+  const color = props.focused ? colors.primary : colors.muted;
+  return (
+    <Press {...a11y(props)} onPress={props.onPress} activeColor="transparent" style={styles.bottomTab}>
+      <Icon as={props.icon} size={21} color={color} />
+      <Txt size={11} weight="medium" color={color} numberOfLines={1}>
+        {props.title}
+      </Txt>
+    </Press>
   );
 }
 
@@ -114,30 +145,27 @@ const styles = StyleSheet.create({
   },
   bottomTab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, height: 56 },
   side: {
-    width: 224,
-    paddingHorizontal: 12,
-    paddingBottom: 12,
-    backgroundColor: colors.background,
+    width: 212,
+    backgroundColor: colors.surface,
     borderRightWidth: 1,
     borderRightColor: colors.line,
   },
-  logo: { paddingHorizontal: 10, marginBottom: 22 },
-  sideTabs: { flex: 1, gap: 2 },
+  logo: {
+    height: 52,
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  sideTabs: { flex: 1, gap: 2, padding: 10 },
+  sideFooter: { gap: 2, padding: 10, borderTopWidth: 1, borderTopColor: colors.line },
   sideTab: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    height: 38,
+    height: 36,
     borderRadius: radius.control,
     paddingHorizontal: 10,
   },
   sideTabActive: { backgroundColor: colors.primarySoft },
-  account: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: 12,
-    paddingLeft: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
 });

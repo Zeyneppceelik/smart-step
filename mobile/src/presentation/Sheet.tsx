@@ -5,14 +5,16 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAssistant } from '../application/AssistantProvider';
-import { colors, useLayout } from './theme';
+import { colors, radius, useLayout } from './theme';
 import { Alert, Button, Heading, IconButton } from './ui';
 
 /** Telefonda alttan açılan, geniş ekranda ortalanan pencere. */
@@ -20,6 +22,8 @@ export function Sheet(props: {
   title: string;
   onClose: () => void;
   footer?: ReactNode;
+  /** İçerik kenar boşluğunu kendisi veriyorsa. */
+  flush?: boolean;
   children: ReactNode;
 }) {
   const { compact } = useLayout();
@@ -39,12 +43,30 @@ export function Sheet(props: {
             </Heading>
             <IconButton icon={X} label="Kapat" onPress={props.onClose} />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={!props.flush && styles.body}>
             {props.children}
           </ScrollView>
           {props.footer && <View style={styles.footer}>{props.footer}</View>}
         </SafeAreaView>
       </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/** Üst çubuktan açılan pencere: geniş ekranda sağ üstte, telefonda alttan. */
+export function Popover(props: { title: string; onClose: () => void; children: ReactNode }) {
+  const { compact } = useLayout();
+  const { height } = useWindowDimensions();
+  if (compact) return <Sheet {...props} flush />;
+  return (
+    <Modal transparent animationType="none" onRequestClose={props.onClose}>
+      <Pressable accessibilityLabel="Kapat" onPress={props.onClose} style={StyleSheet.absoluteFill} />
+      <View style={[styles.popover, { maxHeight: height - 80 }]}>
+        <Heading size={14} style={styles.popoverTitle}>
+          {props.title}
+        </Heading>
+        <ScrollView>{props.children}</ScrollView>
+      </View>
     </Modal>
   );
 }
@@ -103,14 +125,27 @@ function confirmDelete(onConfirm: () => void) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  backdrop: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(31,38,34,0.4)' },
+  backdrop: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(15,23,42,0.4)' },
   sheet: { maxHeight: '90%', width: '100%', backgroundColor: colors.surface },
   bottomSheet: { borderTopLeftRadius: 12, borderTopRightRadius: 12 },
   dialog: {
     maxWidth: 480,
     borderRadius: 10,
-    boxShadow: '0px 12px 40px rgba(31, 38, 34, 0.18)',
+    boxShadow: '0px 12px 40px rgba(15, 23, 42, 0.18)',
   },
+  popover: {
+    position: 'absolute',
+    top: 54,
+    right: 20,
+    width: 360,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
+    backgroundColor: colors.surface,
+    boxShadow: '0px 4px 16px rgba(15, 23, 42, 0.08)',
+    overflow: 'hidden',
+  },
+  popoverTitle: { paddingHorizontal: 16, paddingVertical: 11 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

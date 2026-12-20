@@ -43,8 +43,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <Txt size={14} color="#FFFFFF" style={styles.message}>
               {toast.message}
             </Txt>
-            <Pressable accessibilityRole="button" hitSlop={12} onPress={undo}>
-              <Txt size={14} weight="semibold" color="#A9D6BD">
+            <Pressable accessibilityRole="button" accessibilityLabel="Geri al" hitSlop={12} onPress={undo}>
+              <Txt size={14} weight="semibold" color="#A9C5FF">
                 Geri al
               </Txt>
             </Pressable>
