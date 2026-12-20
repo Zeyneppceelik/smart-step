@@ -15,7 +15,7 @@ import { clearNotifications, syncNotifications } from '../data/notifications';
 import { tokenStore } from '../data/tokenStore';
 import type { Habit, Product, Reminder, Suggestion, Task, User } from '../domain/types';
 
-type Data = {
+export type Data = {
   user: User;
   tasks: Task[];
   habits: Habit[];
