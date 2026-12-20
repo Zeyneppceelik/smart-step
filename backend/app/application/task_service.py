@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime
 
 from app.domain.entities import Priority, Task
@@ -5,31 +6,29 @@ from app.domain.entities import Priority, Task
 from .base import UserService
 
 
+@dataclass(frozen=True)
+class TaskData:
+    title: str
+    notes: str = ""
+    due_at: datetime | None = None
+    priority: Priority = Priority.NORMAL
+    label: str = ""
+
+
 class TaskService(UserService):
     def list(self) -> list[Task]:
         return self.uow.tasks.list(self.user.id)
 
-    def create(
-        self, title: str, notes: str, due_at: datetime | None, priority: Priority
-    ) -> Task:
-        task = Task(
-            user_id=self.user.id, title=title, notes=notes, due_at=due_at, priority=priority
-        )
+    def create(self, data: TaskData) -> Task:
+        task = Task(user_id=self.user.id, **vars(data))
         self.uow.tasks.add(task)
         self.uow.commit()
         return task
 
-    def update(
-        self,
-        task_id: int,
-        title: str,
-        notes: str,
-        due_at: datetime | None,
-        priority: Priority,
-    ) -> Task:
+    def update(self, task_id: int, data: TaskData) -> Task:
         task = self._require(self.uow.tasks, task_id)
-        task.title, task.notes = title, notes
-        task.due_at, task.priority = due_at, priority
+        for field, value in vars(data).items():
+            setattr(task, field, value)
         self.uow.commit()
         return task
 

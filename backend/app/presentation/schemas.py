@@ -38,11 +38,14 @@ class Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class RegisterIn(BaseModel):
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+class ProfileIn(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     timezone: Timezone = "Europe/Istanbul"
+
+
+class RegisterIn(ProfileIn):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
 
 
 class LoginIn(BaseModel):
@@ -70,6 +73,7 @@ class TaskIn(BaseModel):
     notes: str = Field("", max_length=1000)
     due_at: AwareDatetime | None = None
     priority: Priority = Priority.NORMAL
+    label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=24)] = ""
 
 
 class TaskOut(Out):
@@ -78,6 +82,7 @@ class TaskOut(Out):
     notes: str
     due_at: datetime | None
     priority: Priority
+    label: str
     completed_at: datetime | None
 
 

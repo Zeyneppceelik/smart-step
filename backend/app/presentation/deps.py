@@ -8,6 +8,7 @@ from app.application.assistant_service import AssistantService
 from app.application.auth_service import AuthService
 from app.application.habit_service import HabitService
 from app.application.product_service import ProductService
+from app.application.sample_service import SampleService
 from app.application.task_service import TaskService
 from app.domain.entities import User
 from app.domain.errors import InvalidCredentials
@@ -50,3 +51,4 @@ Tasks = Annotated[TaskService, _provide(TaskService)]
 Habits = Annotated[HabitService, _provide(HabitService)]
 Products = Annotated[ProductService, _provide(ProductService)]
 Assistant = Annotated[AssistantService, _provide(AssistantService)]
+Samples = Annotated[SampleService, _provide(SampleService)]

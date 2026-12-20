@@ -42,6 +42,7 @@ class Task:
     notes: str = ""
     due_at: datetime | None = None
     priority: Priority = Priority.NORMAL
+    label: str = ""
     completed_at: datetime | None = None
     id: int | None = None
     created_at: datetime = field(default_factory=utcnow)

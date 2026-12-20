@@ -24,6 +24,11 @@ class AuthService:
             raise InvalidCredentials("E-posta veya şifre hatalı.")
         return self.tokens.issue(user.id)
 
+    def update_profile(self, user: User, name: str, timezone: str) -> User:
+        user.name, user.timezone = name, timezone
+        self.uow.commit()
+        return user
+
     def authenticate(self, token: str) -> User:
         user_id = self.tokens.verify(token)
         user = self.uow.users.get(user_id) if user_id is not None else None

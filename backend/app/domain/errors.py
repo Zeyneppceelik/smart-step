@@ -10,5 +10,9 @@ class EmailTaken(DomainError):
     pass
 
 
+class AccountNotEmpty(DomainError):
+    pass
+
+
 class InvalidCredentials(DomainError):
     pass

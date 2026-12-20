@@ -66,6 +66,7 @@ tasks = Table(
     Column("notes", String(1000), nullable=False),
     Column("due_at", _stamp),
     Column("priority", _enum(Priority), nullable=False, server_default="normal"),
+    Column("label", String(24), nullable=False, server_default=""),
     Column("completed_at", _stamp),
     Column("created_at", _stamp, nullable=False),
 )
@@ -107,12 +108,11 @@ def prepare_schema(engine) -> None:
     """Eksik tabloları oluşturur, sonradan eklenen sütunları mevcut veriyi koruyarak tamamlar."""
     with engine.begin() as connection:
         metadata.create_all(connection)
-        connection.execute(
-            text(
-                "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS "
-                "priority VARCHAR(20) NOT NULL DEFAULT 'normal'"
-            )
-        )
+        for column in (
+            "priority VARCHAR(20) NOT NULL DEFAULT 'normal'",
+            "label VARCHAR(24) NOT NULL DEFAULT ''",
+        ):
+            connection.execute(text(f"ALTER TABLE tasks ADD COLUMN IF NOT EXISTS {column}"))
 
 
 for _cls, _table in (
