@@ -72,16 +72,14 @@ export function shortDay(due: Date, today = new Date()): string {
   if (days === 0) return 'Bugün';
   if (days === 1) return 'Yarın';
   if (days === -1) return 'Dün';
-  return `${due.getDate()} ${MONTHS[due.getMonth()].slice(0, 3)}`;
+  return dayMonth(due);
 }
 
-/** Ürünün sol sütunu için kalan süre: Geçti, Bugün, Yarın veya 3 gün */
-export function shortExpiry(days: number): string {
-  if (days < 0) return 'Geçti';
-  if (days === 0) return 'Bugün';
-  if (days === 1) return 'Yarın';
-  return `${days} gün`;
-}
+/** 18 Ara */
+export const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+
+/** YYYY-AA-GG metnini yerel gün olarak okur. */
+export const fromIso = (iso: string) => new Date(`${iso}T00:00:00`);
 
 export function daysText(days: number[]): string {
   if (days.length === 7) return 'Her gün';

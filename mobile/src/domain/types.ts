@@ -8,6 +8,7 @@ export type Task = {
   notes: string;
   due_at: string | null;
   priority: Priority;
+  label: string;
   completed_at: string | null;
 };
 
@@ -51,6 +52,6 @@ export type Suggestion = {
   new_time: string | null;
 };
 
-export type TaskInput = Pick<Task, 'title' | 'notes' | 'due_at' | 'priority'>;
+export type TaskInput = Pick<Task, 'title' | 'notes' | 'due_at' | 'priority' | 'label'>;
 export type HabitInput = Pick<Habit, 'kind' | 'title' | 'days' | 'time'>;
 export type ProductInput = Pick<Product, 'name' | 'quantity' | 'expires_on'>;

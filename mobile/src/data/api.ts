@@ -75,6 +75,8 @@ export const api = {
   register: (body: { email: string; password: string; name: string; timezone?: string }) =>
     request<Token>('POST', '/auth/register', body),
   me: () => request<User>('GET', '/auth/me'),
+  saveProfile: (body: Pick<User, 'name' | 'timezone'>) => request('PUT', '/auth/me', body),
+  addSamples: () => request('POST', '/assistant/samples'),
 
   tasks: () => request<Task[]>('GET', '/tasks'),
   saveTask: (body: TaskInput, id?: number) =>
