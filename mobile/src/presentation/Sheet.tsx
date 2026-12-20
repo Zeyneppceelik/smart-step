@@ -2,6 +2,7 @@ import { X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
   Alert as NativeAlert,
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -14,8 +15,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAssistant } from '../application/AssistantProvider';
+import { Reveal, useAppear } from './motion';
 import { colors, radius, useLayout } from './theme';
 import { Alert, Button, Heading, IconButton } from './ui';
+
+const AnimatedSafeArea = Animated.createAnimatedComponent(SafeAreaView);
 
 /** Telefonda alttan açılan, geniş ekranda ortalanan pencere. */
 export function Sheet(props: {
@@ -27,15 +31,26 @@ export function Sheet(props: {
   children: ReactNode;
 }) {
   const { compact } = useLayout();
+  // Telefonda sistemin kayma animasyonu yeterli; masaüstünde pencere hafifçe büyüyerek açılır.
+  const appear = useAppear(0, 200);
+  const enter = compact
+    ? null
+    : {
+        opacity: appear,
+        transform: [
+          { translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) },
+          { scale: appear.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1] }) },
+        ],
+      };
   return (
-    <Modal transparent animationType={compact ? 'slide' : 'none'} onRequestClose={props.onClose}>
+    <Modal transparent animationType={compact ? 'slide' : 'fade'} onRequestClose={props.onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={[styles.backdrop, { justifyContent: compact ? 'flex-end' : 'center' }]}
       >
-        <SafeAreaView
+        <AnimatedSafeArea
           edges={compact ? ['top', 'bottom'] : []}
-          style={[styles.sheet, compact ? styles.bottomSheet : styles.dialog]}
+          style={[styles.sheet, compact ? styles.bottomSheet : styles.dialog, enter]}
         >
           <View style={styles.header}>
             <Heading size={17} style={styles.grow}>
@@ -47,7 +62,7 @@ export function Sheet(props: {
             {props.children}
           </ScrollView>
           {props.footer && <View style={styles.footer}>{props.footer}</View>}
-        </SafeAreaView>
+        </AnimatedSafeArea>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -61,12 +76,12 @@ export function Popover(props: { title: string; onClose: () => void; children: R
   return (
     <Modal transparent animationType="none" onRequestClose={props.onClose}>
       <Pressable accessibilityLabel="Kapat" onPress={props.onClose} style={StyleSheet.absoluteFill} />
-      <View style={[styles.popover, { maxHeight: height - 80 }]}>
+      <Reveal offset={-4} ms={180} style={[styles.popover, { maxHeight: height - 80 }]}>
         <Heading size={14} style={styles.popoverTitle}>
           {props.title}
         </Heading>
         <ScrollView>{props.children}</ScrollView>
-      </View>
+      </Reveal>
     </Modal>
   );
 }

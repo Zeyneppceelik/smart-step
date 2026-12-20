@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, radius, useLayout } from './theme';
+import { Reveal } from './motion';
 import { Txt } from './ui';
 
 type Show = (message: string, undo: () => unknown) => void;
@@ -17,12 +18,12 @@ const TAB_BAR_HEIGHT = 56;
 export function ToastProvider({ children }: { children: ReactNode }) {
   const { bottom } = useSafeAreaInsets();
   const { sidebar } = useLayout();
-  const [toast, setToast] = useState<{ message: string; undo: () => unknown } | null>(null);
+  const [toast, setToast] = useState<{ id: number; message: string; undo: () => unknown } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const show = useCallback<Show>((message, undo) => {
     clearTimeout(timer.current);
-    setToast({ message, undo });
+    setToast({ id: Date.now(), message, undo });
     timer.current = setTimeout(() => setToast(null), VISIBLE_MS);
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -39,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         style={[styles.area, { bottom: bottom + 16 + (sidebar ? 0 : TAB_BAR_HEIGHT) }]}
       >
         {toast && (
-          <View style={styles.toast}>
+          <Reveal key={toast.id} offset={12} ms={220} style={styles.toast}>
             <Txt size={14} color="#FFFFFF" style={styles.message}>
               {toast.message}
             </Txt>
@@ -48,7 +49,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 Geri al
               </Txt>
             </Pressable>
-          </View>
+          </Reveal>
         )}
       </View>
     </Context.Provider>
