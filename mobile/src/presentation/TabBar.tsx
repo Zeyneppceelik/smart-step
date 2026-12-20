@@ -1,20 +1,20 @@
 import type { Tabs } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Footprints, LogOut } from 'lucide-react-native';
+import { LogOut } from 'lucide-react-native';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useAssistant } from '../application/AssistantProvider';
 import { summarize } from '../domain/today';
 import { sections, type Section } from './icons';
-import { Touch } from './motion';
-import { colors, shadow, tones, useLayout } from './theme';
-import { IconButton, Txt } from './ui';
+import { Logo } from './Logo';
+import { colors, radius, useLayout } from './theme';
+import { IconButton, Press, Txt } from './ui';
 
 type Props = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 export const sectionOf = (route: string) => (route === 'index' ? 'today' : route) as Section;
 
+/** Geniş ekranda yan menü, dar ekranda alt menü. */
 export function TabBar({ state, emitter, navigateToTab, insets }: Props) {
   const { sidebar } = useLayout();
   const { data } = useAssistant();
@@ -31,84 +31,58 @@ export function TabBar({ state, emitter, navigateToTab, insets }: Props) {
   const tabs = state.routes.map((route, i) => {
     const focused = state.index === i;
     const section = sectionOf(route.name);
-    const { title, tone, icon: Icon } = sections[section];
-    const { main, soft } = tones[tone];
+    const { title, icon: Icon } = sections[section];
     const count = pending[section] ?? 0;
-    const color = focused ? main : colors.muted;
     const press = () => {
       const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
       if (!focused && !event.defaultPrevented) navigateToTab(route.key);
     };
     return (
-      <View key={route.key} style={!sidebar && styles.grow}>
-        <Touch
-          accessibilityRole="tab"
-          accessibilityLabel={count ? `${title}, ${count} bekleyen` : title}
-          accessibilityState={{ selected: focused }}
-          aria-selected={focused}
-          onPress={press}
-          style={[
-            sidebar ? styles.sideTab : styles.bottomTab,
-            sidebar && focused && { backgroundColor: soft },
-          ]}
+      <Press
+        key={route.key}
+        accessibilityRole="tab"
+        accessibilityLabel={count ? `${title}, ${count} bekleyen` : title}
+        accessibilityState={{ selected: focused }}
+        aria-selected={focused}
+        onPress={press}
+        activeColor={sidebar ? (focused ? colors.primarySoft : '#EAEDEA') : 'transparent'}
+        style={sidebar ? [styles.sideTab, focused && styles.sideTabActive] : styles.bottomTab}
+      >
+        <Icon size={sidebar ? 18 : 21} color={focused ? colors.primary : colors.muted} />
+        <Txt
+          size={sidebar ? 14 : 11}
+          weight={focused ? 'semibold' : 'medium'}
+          color={focused ? colors.primary : sidebar ? colors.ink : colors.muted}
+          numberOfLines={1}
+          style={sidebar && styles.grow}
         >
-          <View style={[!sidebar && styles.pill, !sidebar && focused && { backgroundColor: soft }]}>
-            <Icon size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
-            {!sidebar && count > 0 && <View style={[styles.dot, { backgroundColor: main }]} />}
-          </View>
-          <Txt
-            size={sidebar ? 15 : 11}
-            weight={focused ? 'semibold' : 'medium'}
-            color={color}
-            numberOfLines={1}
-            style={sidebar && styles.grow}
-          >
-            {title}
+          {title}
+        </Txt>
+        {sidebar && count > 0 && (
+          <Txt size={13} color={focused ? colors.primary : colors.muted}>
+            {count}
           </Txt>
-          {sidebar && count > 0 && (
-            <View style={[styles.count, { backgroundColor: focused ? main : soft }]}>
-              <Txt size={12} weight="semibold" color={focused ? '#FFFFFF' : main}>
-                {count}
-              </Txt>
-            </View>
-          )}
-        </Touch>
-      </View>
+        )}
+      </Press>
     );
   });
 
   if (!sidebar) {
     return (
-      <View style={styles.bottomArea}>
-        <View accessibilityRole="tablist" style={[styles.bottom, { paddingBottom: 8 + insets.bottom }]}>
-          {tabs}
-        </View>
+      <View accessibilityRole="tablist" style={[styles.bottom, { paddingBottom: insets.bottom }]}>
+        {tabs}
       </View>
     );
   }
   return (
-    <View style={[styles.side, { paddingTop: 28 + insets.top }]}>
-      <Brand />
+    <View style={[styles.side, { paddingTop: 24 + insets.top }]}>
+      <View style={styles.logo}>
+        <Logo />
+      </View>
       <View accessibilityRole="tablist" style={styles.sideTabs}>
         {tabs}
       </View>
       {data && <Account name={data.user.name} email={data.user.email} />}
-    </View>
-  );
-}
-
-export function Brand({ light = false }: { light?: boolean }) {
-  return (
-    <View style={styles.brand}>
-      <LinearGradient
-        colors={light ? ['rgba(255,255,255,0.25)', 'rgba(255,255,255,0.15)'] : tones.violet.gradient}
-        style={styles.logo}
-      >
-        <Footprints size={22} color="#FFFFFF" />
-      </LinearGradient>
-      <Txt size={20} weight="bold" color={light ? '#FFFFFF' : colors.ink}>
-        Smart Step
-      </Txt>
     </View>
   );
 }
@@ -118,7 +92,7 @@ function Account({ name, email }: { name: string; email: string }) {
   return (
     <View style={styles.account}>
       <View style={styles.grow}>
-        <Txt size={14} weight="semibold" numberOfLines={1}>
+        <Txt size={14} weight="medium" numberOfLines={1}>
           {name}
         </Txt>
         <Txt size={12} color={colors.muted} numberOfLines={1}>
@@ -132,54 +106,38 @@ function Account({ name, email }: { name: string; email: string }) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  bottomArea: { backgroundColor: colors.background },
   bottom: {
     flexDirection: 'row',
-    paddingTop: 8,
-    paddingHorizontal: 8,
     backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    boxShadow: '0px -6px 24px rgba(52, 46, 120, 0.10)',
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
-  bottomTab: { alignItems: 'center', gap: 2, minHeight: 50 },
-  pill: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 5 },
-  dot: {
-    position: 'absolute',
-    top: 3,
-    right: 10,
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: colors.surface,
-  },
+  bottomTab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, height: 56 },
   side: {
-    width: 248,
-    paddingHorizontal: 16,
-    paddingBottom: 20,
-    gap: 28,
-    backgroundColor: colors.surface,
-    boxShadow: shadow.card,
+    width: 224,
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    backgroundColor: colors.background,
+    borderRightWidth: 1,
+    borderRightColor: colors.line,
   },
-  sideTabs: { flex: 1, gap: 6 },
+  logo: { paddingHorizontal: 10, marginBottom: 22 },
+  sideTabs: { flex: 1, gap: 2 },
   sideTab: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    minHeight: 48,
-    borderRadius: 16,
-    paddingHorizontal: 14,
+    gap: 10,
+    height: 38,
+    borderRadius: radius.control,
+    paddingHorizontal: 10,
   },
-  count: { minWidth: 26, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3, alignItems: 'center' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 6 },
-  logo: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  sideTabActive: { backgroundColor: colors.primarySoft },
   account: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 18,
-    padding: 8,
-    paddingLeft: 14,
-    backgroundColor: colors.background,
+    paddingTop: 12,
+    paddingLeft: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
 });

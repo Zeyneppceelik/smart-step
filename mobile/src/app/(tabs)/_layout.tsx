@@ -13,7 +13,6 @@ export default function TabLayout() {
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        animation: 'fade',
         tabBarPosition: sidebar ? 'left' : 'bottom',
         sceneStyle: { backgroundColor: colors.background },
       }}
