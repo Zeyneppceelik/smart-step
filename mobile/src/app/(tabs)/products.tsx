@@ -1,3 +1,4 @@
+import { History } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { useAssistant } from '../../application/AssistantProvider';
@@ -5,8 +6,10 @@ import { daysUntil } from '../../domain/dates';
 import { SOON_DAYS } from '../../domain/today';
 import type { Product } from '../../domain/types';
 import { ProductForm } from '../../presentation/forms/ProductForm';
+import { Hero } from '../../presentation/Hero';
+import { sections } from '../../presentation/icons';
 import { ClosedProductRow, ProductRow } from '../../presentation/rows';
-import { Empty, PageHeader, Panel, Screen } from '../../presentation/ui';
+import { Empty, Panel, Screen } from '../../presentation/ui';
 
 const RECENT_CLOSED = 20;
 
@@ -27,25 +30,25 @@ export default function Products() {
 
   return (
     <Screen>
-      <PageHeader
+      <Hero
         title="Ürünler"
-        text="Son kullanma tarihi yaklaşınca hatırlatılır."
-        add={{ label: 'Ürün ekle', onPress: add }}
+        text="Son kullanma tarihi yaklaşınca hatırlatılır, israf azalır."
+        action={{ label: 'Ürün ekle', onPress: add }}
       />
       {!active.length && (
-        <Panel title="Elindekiler">
-          <Empty text="Takip edilen ürün yok." action="Yeni ürün yaz" onPress={add} />
+        <Panel {...sections.products} title="Elindekiler" footer="Buzdolabındakileri ekleyerek başla" add={{ label: 'Ürün ekle', onPress: add }}>
+          <Empty text="Takip edilen ürün yok." />
         </Panel>
       )}
       {groups.map(({ title, list }) => (
-        <Panel key={title} title={title} note={`${list.length}`}>
+        <Panel key={title} {...sections.products} title={title} badge={`${list.length}`}>
           {list.map((p) => (
-            <ProductRow key={p.id} product={p} onEdit={() => setEditing(p)} />
+            <ProductRow key={p.id} actions product={p} onEdit={() => setEditing(p)} />
           ))}
         </Panel>
       ))}
       {closed.length > 0 && (
-        <Panel title="Geçmiş">
+        <Panel title="Geçmiş" icon={History} tone="sky">
           {closed.map((p) => (
             <ClosedProductRow key={p.id} product={p} />
           ))}

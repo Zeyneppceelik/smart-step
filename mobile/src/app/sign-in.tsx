@@ -5,8 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAssistant } from '../application/AssistantProvider';
 import { ApiError, api } from '../data/api';
 import { Logo } from '../presentation/Logo';
-import { colors, radius } from '../presentation/theme';
-import { Alert, Button, Field, Heading, Txt } from '../presentation/ui';
+import { Reveal } from '../presentation/motion';
+import { colors, radius, shadow, tones } from '../presentation/theme';
+import { Alert, Button, Field, Txt } from '../presentation/ui';
+import { fx } from '../presentation/web';
 
 export default function SignIn() {
   const { signIn } = useAssistant();
@@ -47,11 +49,23 @@ export default function SignIn() {
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
+        {/* Bulanık lekeler yalnızca web'de; telefonda düz daire olarak kalırdı. */}
+        {Platform.OS === 'web' && (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden>
+            <View {...fx('float')} style={[styles.blob, styles.blobA]} />
+            <View {...fx('float', 2)} style={[styles.blob, styles.blobB]} />
+            <View {...fx('float', 3)} style={[styles.blob, styles.blobC]} />
+          </View>
+        )}
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Logo />
-          <View style={styles.form}>
-            <View>
-              <Heading size={20}>{isNew ? 'Hesap oluştur' : 'Giriş yap'}</Heading>
+          <Reveal>
+            <Logo />
+          </Reveal>
+          <Reveal delay={80} style={styles.form}>
+            <View style={styles.intro}>
+              <Txt accessibilityRole="header" weight="display" size={32} color={colors.onHero}>
+                {isNew ? 'Hesap oluştur' : 'Giriş yap'}
+              </Txt>
               <Txt size={14} color={colors.muted}>
                 Görevlerin, eşyaların, rutinlerin ve ürünlerin tek yerde.
               </Txt>
@@ -93,7 +107,7 @@ export default function SignIn() {
                 setError('');
               }}
             />
-          </View>
+          </Reveal>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -105,12 +119,18 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 20, padding: 16 },
   form: {
     width: '100%',
-    maxWidth: 380,
+    maxWidth: 420,
     gap: 16,
-    padding: 24,
+    padding: 32,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: radius.panel,
     backgroundColor: colors.surface,
+    boxShadow: shadow.lifted,
   },
+  intro: { gap: 4, marginBottom: 4 },
+  blob: { position: 'absolute', borderRadius: 999, filter: 'blur(48px)' },
+  blobA: { top: '8%', right: '12%', width: 240, height: 240, backgroundColor: tones.mint.bg, opacity: 0.7 },
+  blobB: { top: '45%', left: '8%', width: 200, height: 200, backgroundColor: tones.blush.bg, opacity: 0.55 },
+  blobC: { bottom: '6%', right: '24%', width: 220, height: 220, backgroundColor: tones.peach.bg, opacity: 0.5 },
 });

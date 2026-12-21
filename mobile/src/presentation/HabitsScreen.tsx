@@ -5,7 +5,8 @@ import type { Habit, HabitKind } from '../domain/types';
 import { HabitForm } from './forms/HabitForm';
 import { sections } from './icons';
 import { HabitRow } from './rows';
-import { Empty, PageHeader, Panel, Screen } from './ui';
+import { Hero } from './Hero';
+import { Empty, Panel, Screen } from './ui';
 
 const TEXT = {
   item: {
@@ -13,14 +14,14 @@ const TEXT = {
     intro: 'Evden çıkmadan 15 dakika önce hatırlatılır.',
     add: 'Eşya ekle',
     empty: 'Henüz eşya yok.',
-    emptyAction: 'İlk eşyayı ekle',
+    emptyHint: 'Anahtar, cüzdan gibi her gün lazım olanları ekle',
   },
   routine: {
     section: sections.routines,
     intro: 'Tekrar eden işlerin ve ne kadar düzenli gittikleri.',
     add: 'Rutin ekle',
     empty: 'Henüz rutin yok.',
-    emptyAction: 'İlk rutini ekle',
+    emptyHint: 'Küçük adımlar, kalıcı düzen',
   },
 };
 
@@ -39,14 +40,14 @@ export function HabitsScreen({ kind }: { kind: HabitKind }) {
 
   return (
     <Screen>
-      <PageHeader title={text.section.title} text={text.intro} add={{ label: text.add, onPress: add }} />
+      <Hero title={text.section.title} text={text.intro} action={{ label: text.add, onPress: add }} />
       {!habits.length && (
-        <Panel title="Bugün">
-          <Empty text={text.empty} action={text.emptyAction} onPress={add} />
+        <Panel {...text.section} title="Bugün" footer={text.emptyHint} add={{ label: text.add, onPress: add }}>
+          <Empty text={text.empty} />
         </Panel>
       )}
       {groups.map((g) => (
-        <Panel key={g.title} title={g.title} note={g.note}>
+        <Panel key={g.title} {...text.section} title={g.title} badge={g.note}>
           {g.list.map((h) => (
             <HabitRow key={h.id} full habit={h} onEdit={() => setEditing(h)} />
           ))}

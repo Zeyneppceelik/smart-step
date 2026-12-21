@@ -5,8 +5,10 @@ import { daysUntil, isoDate } from '../../domain/dates';
 import { compareTasks, isLate } from '../../domain/today';
 import type { Task } from '../../domain/types';
 import { TaskForm } from '../../presentation/forms/TaskForm';
+import { Hero } from '../../presentation/Hero';
+import { sections } from '../../presentation/icons';
 import { TaskRow } from '../../presentation/rows';
-import { Empty, PageHeader, Panel, Screen } from '../../presentation/ui';
+import { Empty, Panel, Screen } from '../../presentation/ui';
 
 const RECENT_DONE = 20;
 
@@ -34,18 +36,18 @@ export default function Tasks() {
 
   return (
     <Screen>
-      <PageHeader
+      <Hero
         title="Görevler"
-        text={open.length ? `${open.length} açık görev` : 'Açık görevin yok.'}
-        add={{ label: 'Görev ekle', onPress: add }}
+        text={open.length ? `${open.length} açık görev. Zamanı gelince hatırlatılır.` : 'Açık görevin yok.'}
+        action={{ label: 'Görev ekle', onPress: add }}
       />
       {!open.length && (
-        <Panel title="Yapılacaklar">
-          <Empty text="Açık görev yok." action="Yeni görev yaz" onPress={add} />
+        <Panel {...sections.tasks} title="Yapılacaklar" footer="Yeni bir görev yazarak başla" add={{ label: 'Görev ekle', onPress: add }}>
+          <Empty text="Açık görev yok." />
         </Panel>
       )}
       {groups.map(({ title, list }) => (
-        <Panel key={title} title={title} note={`${list.length}`}>
+        <Panel key={title} {...sections.tasks} title={title} badge={`${list.length}`}>
           {list.map((t) => (
             <TaskRow key={t.id} task={t} onEdit={() => setEditing(t)} />
           ))}

@@ -1,18 +1,20 @@
 import { useRouter } from 'expo-router';
-import { Lightbulb } from 'lucide-react-native';
+import { CircleCheckBig, Lightbulb, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useAssistant, type Data } from '../application/AssistantProvider';
 import { api } from '../data/api';
-import { dayNote, greeting, isLate, summarize } from '../domain/today';
+import { dayNote, greeting, summarize } from '../domain/today';
 import type { Habit, HabitKind, Product, Suggestion, Task } from '../domain/types';
+import { Hero } from './Hero';
 import { sections } from './icons';
-import { Reveal } from './motion';
+import { Bump, Reveal } from './motion';
 import { HabitRow, ProductRow, TaskRow } from './rows';
 import { SampleButton, isEmptyAccount } from './samples';
-import { colors, radius, useLayout } from './theme';
-import { Button, Empty, Heading, Icon, Panel, Press, ProgressBar, Txt } from './ui';
+import { colors, radius, shadow, useLayout, type Tone } from './theme';
+import { Button, Empty, Panel, Press, Tile, Txt } from './ui';
+import type { Fx } from './web';
 
 export type Form =
   | { type: 'task'; task?: Task }
@@ -20,61 +22,52 @@ export type Form =
   | { type: 'product'; product?: Product };
 
 type PanelProps<T> = { list: T[]; open: (form: Form) => void };
-type Day = ReturnType<typeof summarize>;
+
+/** Kartlar yukarıdan aşağı sırayla yerine oturur. */
+const step = (i: number) => 50 + i * 60;
 
 export function Dashboard({ data, open }: { data: Data; open: (form: Form) => void }) {
-  const { twoColumns, compact } = useLayout();
+  const { twoColumns } = useLayout();
   const now = new Date();
   const day = summarize(data, now);
 
-  const tasks = <TasksPanel list={day.tasks} open={open} />;
-  const items = <ItemsPanel list={day.items} open={open} />;
-  const routines = <RoutinesPanel list={day.routines} open={open} />;
-  const products = <ProductsPanel list={day.products} open={open} />;
+  const panels = [
+    <TasksPanel key="tasks" list={day.tasks} open={open} />,
+    <ItemsPanel key="items" list={day.items} open={open} />,
+    <RoutinesPanel key="routines" list={day.routines} open={open} />,
+    <ProductsPanel key="products" list={day.products} open={open} />,
+  ];
 
-  // Bölümler yukarıdan aşağı sırayla yerine oturur; toplam süre kısa tutulur.
-  const step = (i: number) => i * 45;
   return (
     <>
-      <Reveal>
-        <Heading size={compact ? 20 : 22}>
-          {greeting(now.getHours())}, {data.user.name}
-        </Heading>
-        <Txt size={14} color={colors.muted}>
-          {dayNote(day, now)}
-        </Txt>
+      <Reveal delay={step(0)}>
+        <Hero title={`${greeting(now.getHours())}, ${data.user.name}`} text={dayNote(day, now)}>
+          {isEmptyAccount(data) && (
+            <View style={styles.samples}>
+              <Txt size={14} color={colors.muted} style={styles.samplesText}>
+                Hesabın boş. Örnek kayıtlarla başlayıp sonra düzenleyebilirsin.
+              </Txt>
+              <SampleButton />
+            </View>
+          )}
+        </Hero>
       </Reveal>
-      <Reveal delay={step(1)}>
-        <Summary day={day} now={now} />
-      </Reveal>
-      {isEmptyAccount(data) && (
-        <Reveal delay={step(2)} style={styles.samples}>
-          <Txt size={14} color={colors.muted} style={styles.samplesText}>
-            Hesabın boş. Örnek kayıtlarla başlayıp sonra düzenleyebilirsin.
-          </Txt>
-          <SampleButton />
-        </Reveal>
-      )}
-      {twoColumns ? (
-        <>
-          <View style={styles.pair}>
-            <Reveal delay={step(2)} style={styles.half}>{tasks}</Reveal>
-            <Reveal delay={step(3)} style={styles.half}>{items}</Reveal>
-          </View>
-          <View style={styles.pair}>
-            <Reveal delay={step(4)} style={styles.half}>{routines}</Reveal>
-            <Reveal delay={step(5)} style={styles.half}>{products}</Reveal>
-          </View>
-        </>
-      ) : (
-        <>
-          {[tasks, items, routines, products].map((panel, i) => (
+      <Metrics day={day} />
+      {twoColumns
+        ? [0, 2].map((first) => (
+            <View key={first} style={styles.pair}>
+              {panels.slice(first, first + 2).map((panel, i) => (
+                <Reveal key={i} delay={step(first + i + 2)} style={styles.half}>
+                  {panel}
+                </Reveal>
+              ))}
+            </View>
+          ))
+        : panels.map((panel, i) => (
             <Reveal key={i} delay={step(i + 2)}>
               {panel}
             </Reveal>
           ))}
-        </>
-      )}
       {data.suggestions.length > 0 && (
         <Reveal delay={step(6)}>
           <Suggestions list={data.suggestions} habits={data.habits} />
@@ -86,153 +79,121 @@ export function Dashboard({ data, open }: { data: Data; open: (form: Form) => vo
 
 const doneCount = (habits: Habit[]) => habits.filter((h) => h.done_today).length;
 
-/** Günün sayıları: tek şeritte dört bölüm, her biri ilgili sayfaya götürür. */
-function Summary({ day, now }: { day: Day; now: Date }) {
+type Metric = { path: string; label: string; value: number; icon: LucideIcon; tone: Tone; fx: Fx };
+
+/** Günün dört sayısı; her kart ilgili sayfaya götürür. */
+function Metrics({ day }: { day: ReturnType<typeof summarize> }) {
   const router = useRouter();
-  const { compact } = useLayout();
-  const cells = [
-    { path: '/tasks', label: 'Görev', done: day.doneTasks, total: day.tasks.length },
-    { path: '/items', label: 'Eşya', done: doneCount(day.items), total: day.items.length },
-    { path: '/routines', label: 'Rutin', done: doneCount(day.routines), total: day.routines.length },
-    { path: '/products', label: compact ? 'Ürün' : 'Yaklaşan ürün', total: day.products.length },
-  ] as const;
-  // En fazla bir hücre vurgulanır: önce geciken görev, yoksa tarihi yaklaşan ürün.
-  const attention = day.tasks.some((t) => isLate(t, now))
-    ? '/tasks'
-    : day.products.length
-      ? '/products'
-      : null;
+  const { compact, twoColumns } = useLayout();
+  const metrics: Metric[] = [
+    { ...sections.tasks, path: '/tasks', label: 'Bugünkü görev', value: day.tasks.length - day.doneTasks },
+    { path: '/tasks', label: 'Tamamlanan görev', value: day.doneTasks, icon: CircleCheckBig, tone: 'mint', fx: 'sun' },
+    { ...sections.items, path: '/items', label: 'Alınacak eşya', value: day.items.length - doneCount(day.items) },
+    { ...sections.products, path: '/products', label: 'Tarihi yaklaşan', value: day.products.length },
+  ];
   return (
-    <View style={styles.summary}>
-      {cells.map((cell, i) => {
-        const value = 'done' in cell && cell.total ? `${cell.done}/${cell.total}` : `${cell.total}`;
-        const marked = cell.path === attention;
-        return (
+    <View style={styles.metrics}>
+      {metrics.map((m, i) => (
+        <Reveal key={m.label} delay={step(1) + i * 60} style={twoColumns ? styles.metricWide : styles.metricHalf}>
           <Press
-            key={cell.path}
             accessibilityRole="link"
-            accessibilityLabel={`${cell.label}: ${value}`}
-            onPress={() => router.navigate(cell.path)}
-            style={[styles.cell, compact && styles.cellCompact, i > 0 && styles.cellDivider, marked && styles.cellMarked]}
-            activeColor={marked ? colors.warningSoft : undefined}
+            accessibilityLabel={`${m.label}: ${m.value}`}
+            lift="card"
+            activeColor={colors.surface}
+            onPress={() => router.navigate(m.path)}
+            style={[styles.metric, compact && styles.metricCompact]}
           >
-            <Reveal key={value} offset={5} ms={220}>
-              <Txt weight="semibold" size={16} color={marked ? colors.warning : colors.ink}>
-                {value}
-              </Txt>
-            </Reveal>
-            <Txt size={13} color={marked ? colors.warning : colors.muted}>
-              {cell.label}
+            <View style={styles.metricTop}>
+              <Tile icon={m.icon} tone={m.tone} fx={m.fx} />
+              <Bump value={m.value}>
+                <Txt weight="monoBold" size={compact ? 22 : 26}>
+                  {m.value}
+                </Txt>
+              </Bump>
+            </View>
+            <Txt size={13} color={colors.muted}>
+              {m.label}
             </Txt>
           </Press>
-        );
-      })}
+        </Reveal>
+      ))}
     </View>
   );
 }
 
 function TasksPanel({ list, open }: PanelProps<Task>) {
-  const add = () => open({ type: 'task' });
-  const title = 'Bugünün görevleri';
-  if (!list.length) {
-    return (
-      <Panel title={title} icon={sections.tasks.icon}>
-        <Empty text="Bugün için görev yok." action="Görev ekle" onPress={add} />
-      </Panel>
-    );
-  }
+  const done = list.filter((t) => t.completed_at).length;
   return (
-    <Panel title={title} icon={sections.tasks.icon} add={{ label: 'Görev ekle', onPress: add }}>
+    <Panel
+      {...sections.tasks}
+      title="Bugünün görevleri"
+      badge={`${done} / ${list.length}`}
+      footer="Zamanı gelince hatırlatılır"
+      add={{ label: 'Görev ekle', onPress: () => open({ type: 'task' }) }}
+    >
       {list.map((t) => (
         <TaskRow key={t.id} task={t} onEdit={() => open({ type: 'task', task: t })} />
       ))}
+      {!list.length && <Empty text="Bugün için görev yok." />}
     </Panel>
   );
 }
 
 function ItemsPanel({ list, open }: PanelProps<Habit>) {
-  const add = () => open({ type: 'habit', kind: 'item' });
-  const title = 'Yanıma almalıyım';
-  if (!list.length) {
-    return (
-      <Panel title={title} icon={sections.items.icon}>
-        <Empty text="Bugün alınacak eşya yok." action="Eşya ekle" onPress={add} />
-      </Panel>
-    );
-  }
-  const left = list.length - doneCount(list);
   return (
     <Panel
-      title={title}
-      icon={sections.items.icon}
-      note={left ? `${left} eşya eksik` : 'Hepsi yanında'}
-      add={{ label: 'Eşya ekle', onPress: add }}
+      {...sections.items}
+      title="Yanıma almalıyım"
+      badge={`${doneCount(list)} hazır`}
+      footer="Evden çıkmadan önce kontrol et"
+      add={{ label: 'Eşya ekle', kind: 'secondary', onPress: () => open({ type: 'habit', kind: 'item' }) }}
+      grid
     >
       {list.map((h) => (
-        <HabitRow key={h.id} habit={h} onEdit={() => open({ type: 'habit', kind: 'item', habit: h })} />
+        <HabitRow key={h.id} half habit={h} onEdit={() => open({ type: 'habit', kind: 'item', habit: h })} />
       ))}
+      {!list.length && <Empty text="Bugün alınacak eşya yok." />}
     </Panel>
   );
 }
 
 function RoutinesPanel({ list, open }: PanelProps<Habit>) {
-  const add = () => open({ type: 'habit', kind: 'routine' });
-  const title = 'Günlük rutinlerim';
-  if (!list.length) {
-    return (
-      <Panel title={title} icon={sections.routines.icon}>
-        <Empty text="Bugün için rutin yok." action="Rutin ekle" onPress={add} />
-      </Panel>
-    );
-  }
-  const rate = doneCount(list) / list.length;
   return (
     <Panel
-      title={title}
-      icon={sections.routines.icon}
-      note={
-        <View style={styles.rate}>
-          <ProgressBar value={rate} label="Bugünkü rutinler" />
-          <Txt size={13} color={colors.muted}>
-            %{Math.round(rate * 100)}
-          </Txt>
-        </View>
-      }
-      add={{ label: 'Rutin ekle', onPress: add }}
+      {...sections.routines}
+      title="Günlük rutinlerim"
+      badge={`${doneCount(list)} / ${list.length} tamam`}
+      footer="Küçük adımlar, kalıcı düzen"
+      add={{ label: 'Rutin ekle', kind: 'secondary', onPress: () => open({ type: 'habit', kind: 'routine' }) }}
     >
       {list.map((h) => (
-        <HabitRow
-          key={h.id}
-          habit={h}
-          onEdit={() => open({ type: 'habit', kind: 'routine', habit: h })}
-        />
+        <HabitRow key={h.id} habit={h} onEdit={() => open({ type: 'habit', kind: 'routine', habit: h })} />
       ))}
+      {!list.length && <Empty text="Bugün için rutin yok." />}
     </Panel>
   );
 }
 
 function ProductsPanel({ list, open }: PanelProps<Product>) {
-  const add = () => open({ type: 'product' });
-  const title = 'Tarihi yaklaşan ürünler';
-  if (!list.length) {
-    return (
-      <Panel title={title} icon={sections.products.icon}>
-        <Empty text="Tarihi yaklaşan ürün yok." action="Ürün ekle" onPress={add} />
-      </Panel>
-    );
-  }
   return (
-    <Panel title={title} icon={sections.products.icon} checks={false} add={{ label: 'Ürün ekle', onPress: add }}>
+    <Panel
+      {...sections.products}
+      title="Tarihi yaklaşan ürünler"
+      badge={`${list.length} uyarı`}
+      footer="İsrafı önlemek için erken hatırlatılır"
+      add={{ label: 'Ürün ekle', kind: 'secondary', onPress: () => open({ type: 'product' }) }}
+    >
       {list.map((p) => (
         <ProductRow key={p.id} product={p} onEdit={() => open({ type: 'product', product: p })} />
       ))}
+      {!list.length && <Empty text="Tarihi yaklaşan ürün yok." />}
     </Panel>
   );
 }
 
 function Suggestions({ list, habits }: { list: Suggestion[]; habits: Habit[] }) {
   return (
-    <Panel title="Öneriler">
+    <Panel title="Öneriler" icon={Lightbulb} tone="peach" fx="bob">
       {list.map((s) => (
         <SuggestionRow
           key={`${s.type}-${s.habit_id}`}
@@ -258,9 +219,6 @@ function SuggestionRow({ suggestion, habit }: { suggestion: Suggestion; habit?: 
   };
   return (
     <View style={styles.suggestion}>
-      <View style={styles.suggestionIcon}>
-        <Icon as={Lightbulb} size={16} />
-      </View>
       <Txt size={14} style={styles.suggestionText}>
         {suggestion.message}
       </Txt>
@@ -272,45 +230,32 @@ function SuggestionRow({ suggestion, habit }: { suggestion: Suggestion; habit?: 
 }
 
 const styles = StyleSheet.create({
-  samples: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 12,
-  },
+  samples: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   samplesText: { flexShrink: 1 },
-  summary: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  metricWide: { flex: 1 },
+  metricHalf: { flexGrow: 1, flexBasis: '40%' },
+  metric: {
+    gap: 8,
+    padding: 24,
+    borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: radius.panel,
-    overflow: 'hidden',
+    backgroundColor: colors.surface,
+    boxShadow: shadow.soft,
   },
-  cell: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-  },
-  cellCompact: { flexDirection: 'column', alignItems: 'flex-start', gap: 0, paddingHorizontal: 14 },
-  cellMarked: { backgroundColor: colors.warningSoft },
-  cellDivider: { borderLeftWidth: 1, borderLeftColor: colors.line },
+  metricCompact: { padding: 16 },
+  metricTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   half: { flex: 1 },
-  pair: { flexDirection: 'row', gap: 14, alignItems: 'stretch' },
-  rate: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pair: { flexDirection: 'row', gap: 24, alignItems: 'stretch' },
   suggestion: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.tint,
   },
-  suggestionIcon: { alignSelf: 'flex-start', marginTop: 2 },
   suggestionText: { flexGrow: 1, flexShrink: 1, flexBasis: 200 },
 });
