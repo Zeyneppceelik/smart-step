@@ -1,32 +1,59 @@
 import { useWindowDimensions } from 'react-native';
 
-/**
- * Renk yalnızca anlam taşır: mavi seçili/ana eylem/tamamlandı,
- * turuncu yaklaşan tarih, kırmızı geciken veya acil.
- */
+/** Adaçayı yeşili ana renk, bölümleri ayıran dört pastel ton. */
 export const colors = {
-  background: '#F8FAFC',
+  background: '#F4F7F4',
   surface: '#FFFFFF',
-  hover: '#F1F5F9',
-  ink: '#0F172A',
-  muted: '#5B6B82',
-  line: '#E2E8F0',
-  control: '#7C8BA1',
-  primary: '#2563EB',
-  primarySoft: '#EAF1FE',
-  warning: '#B45309',
-  warningSoft: '#FFFBF2',
-  danger: '#C02626',
-  dangerSoft: '#FEF3F2',
+  /** Kart içindeki satırların zemini. */
+  tint: '#EDF2EE',
+  hover: '#E4EBE6',
+  ink: '#191C1B',
+  muted: '#38433F',
+  faint: '#65716C',
+  line: '#C8D5CE',
+  control: '#65716C',
+  primary: '#276B5B',
+  primaryHover: '#3C8472',
+  primarySoft: '#CBEAD9',
+  onPrimarySoft: '#134232',
+  secondary: '#B8DDD0',
+  onSecondary: '#1A342B',
+  hero: '#D4EBE0',
+  onHero: '#132B23',
+  heroShape: '#B8DDD0',
+  warning: '#8C483E',
+  warningSoft: '#FCE0C2',
+  danger: '#BA1A1A',
+  dangerSoft: '#FFDAD6',
+  inverse: '#2E3130',
+  onInverse: '#F0F1EF',
+};
+
+export type Tone = 'sky' | 'mint' | 'blush' | 'peach';
+
+/** Her bölümün kendi pastel zemini ve üzerindeki yazı rengi. */
+export const tones: Record<Tone, { bg: string; fg: string }> = {
+  sky: { bg: '#CFE8F7', fg: '#153E59' },
+  mint: { bg: '#CBEAD9', fg: '#134232' },
+  blush: { bg: '#F4D7E2', fg: '#5E283D' },
+  peach: { bg: '#FCE0C2', fg: '#63370E' },
 };
 
 export const fonts = {
-  regular: 'IBMPlexSans_400Regular',
-  medium: 'IBMPlexSans_500Medium',
-  semibold: 'IBMPlexSans_600SemiBold',
+  regular: 'Lato_400Regular',
+  medium: 'Lato_700Bold',
+  semibold: 'Lato_700Bold',
+  display: 'CrimsonPro_600SemiBold',
+  mono: 'SplineSansMono_500Medium',
+  monoBold: 'SplineSansMono_600SemiBold',
 };
 
-export const radius = { control: 6, panel: 8 };
+export const radius = { control: 10, row: 12, card: 16, panel: 24 };
+
+export const shadow = {
+  soft: '0px 2px 12px -4px rgba(49, 99, 87, 0.06)',
+  lifted: '0px 16px 32px -10px rgba(49, 99, 87, 0.14)',
+};
 
 export function useLayout() {
   const { width } = useWindowDimensions();
