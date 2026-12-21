@@ -42,7 +42,7 @@ export function Hero(props: {
         <Actions />
       </View>
       <View style={[styles.titleRow, compact && styles.titleRowCompact]}>
-        <View style={[styles.titleText, compact && styles.titleTextCompact]}>
+        <View style={compact ? styles.titleTextCompact : styles.titleText}>
           <Txt
             accessibilityRole="header"
             weight="display"
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   titleRowCompact: { flexDirection: 'column', alignItems: 'flex-start' },
   titleText: { flex: 1, gap: 6 },
   text: { maxWidth: 620 },
-  titleTextCompact: { flex: 0, alignSelf: 'stretch' },
+  titleTextCompact: { gap: 6, alignSelf: 'stretch' },
   mobileBar: {
     paddingHorizontal: 16,
     paddingBottom: 10,
