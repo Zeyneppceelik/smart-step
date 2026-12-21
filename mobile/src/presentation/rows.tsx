@@ -1,29 +1,32 @@
-import { Flag, RotateCcw, Trash2 } from 'lucide-react-native';
+import { Apple, Flag, PackageCheck, RotateCcw, Trash2 } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { useAssistant } from '../application/AssistantProvider';
 import { api } from '../data/api';
 import {
   clock,
-  dayMonth,
   daysText,
   daysUntil,
   expiryText,
   fromIso,
+  fullDayMonth,
   isoDate,
   shortDay,
 } from '../domain/dates';
 import { SOON_DAYS, URGENT_DAYS, isLate } from '../domain/today';
 import type { Habit, Priority, Product, Task } from '../domain/types';
-import { colors, useLayout } from './theme';
+import { colors, tones, useLayout } from './theme';
 import { useToast } from './Toast';
-import { Button, Icon, IconButton, ProgressBar, Row, Txt } from './ui';
+import { Badge, Button, Icon, IconButton, ProgressBar, Row, Tile, Txt } from './ui';
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   low: 'Düşük',
   normal: 'Normal',
   high: 'Yüksek',
 };
+
+const neutral = { bg: colors.hover, fg: colors.muted };
+const urgent = { bg: colors.dangerSoft, fg: colors.danger };
 
 export function TaskRow({ task, onEdit }: { task: Task; onEdit: () => void }) {
   const { run } = useAssistant();
@@ -40,8 +43,7 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit: () => void }) {
   };
   return (
     <Row
-      when={due ? (isToday ? clock(due) : shortDay(due, now)) : ''}
-      whenDetail={due && !isToday ? clock(due) : undefined}
+      when={due ? (isToday ? clock(due) : `${shortDay(due, now)} ${clock(due)}`) : undefined}
       whenColor={isLate(task, now) ? colors.danger : undefined}
       title={task.title}
       tag={task.label}
@@ -52,9 +54,9 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit: () => void }) {
       trailing={
         task.priority !== 'normal' &&
         !done && (
-          <View style={styles.priority}>
-            <Icon as={Flag} size={14} color={high ? colors.danger : colors.control} />
-            <Txt size={13} color={high ? colors.danger : colors.muted}>
+          <View style={[styles.priority, { backgroundColor: high ? urgent.bg : neutral.bg }]}>
+            <Icon as={Flag} size={13} color={high ? colors.danger : colors.muted} />
+            <Txt size={12} weight="semibold" color={high ? colors.danger : colors.muted}>
               {PRIORITY_LABELS[task.priority]}
             </Txt>
           </View>
@@ -64,50 +66,69 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit: () => void }) {
   );
 }
 
-/** `full`: gün bilgisi ve son 4 haftanın tamamlanma oranı da gösterilir. */
-export function HabitRow(props: { habit: Habit; full?: boolean; onEdit: () => void }) {
+/**
+ * `full`: gün bilgisi ve son 4 haftanın tamamlanma oranı da gösterilir.
+ * Bugün ekranında rutinler seriyi, eşyalar çıkış saatini gösterir.
+ */
+export function HabitRow(props: { habit: Habit; full?: boolean; half?: boolean; onEdit: () => void }) {
   const { habit, full = false, onEdit } = props;
   const { run } = useAssistant();
   const { compact } = useLayout();
   const success = habit.scheduled ? 1 - habit.missed / habit.scheduled : null;
-  const streak = habit.streak > 2 ? `${habit.streak} kez üst üste` : '';
+  const time = habit.time.slice(0, 5);
+  const toggle = habit.today ? () => run(() => api.setHabitDone(habit.id, !habit.done_today)) : undefined;
+
+  if (full) {
+    const streak = habit.streak > 2 ? `${habit.streak} kez üst üste` : '';
+    return (
+      <Row
+        when={time}
+        title={habit.title}
+        detail={[daysText(habit.days), streak].filter(Boolean).join(' · ')}
+        done={habit.done_today}
+        onToggle={toggle}
+        onEdit={onEdit}
+        trailing={
+          success !== null && (
+            <View style={styles.rate}>
+              <ProgressBar value={success} label={`${habit.title}, son 4 hafta`} />
+              <Txt size={12} weight="mono" color={colors.muted}>
+                {compact ? '' : 'Son 4 hafta '}%{Math.round(success * 100)}
+              </Txt>
+            </View>
+          )
+        }
+      />
+    );
+  }
+  const streak = habit.kind === 'routine' && habit.streak > 1;
   return (
     <Row
-      when={habit.time.slice(0, 5)}
+      half={props.half}
+      when={habit.kind === 'item' ? time : undefined}
       title={habit.title}
-      detail={[full && daysText(habit.days), streak].filter(Boolean).join(', ')}
       done={habit.done_today}
-      onToggle={
-        habit.today ? () => run(() => api.setHabitDone(habit.id, !habit.done_today)) : undefined
-      }
+      onToggle={toggle}
       onEdit={onEdit}
       trailing={
-        !full ? (
-          habit.kind === 'routine' && (
-            <Txt size={13} color={habit.done_today ? colors.primary : colors.muted}>
-              {habit.done_today ? 'Tamamlandı' : 'Bekliyor'}
-            </Txt>
-          )
-        ) : success !== null && (
-          <View style={styles.rate}>
-            <ProgressBar value={success} label={`${habit.title}, son 4 hafta`} />
-            <Txt size={13} color={colors.muted}>
-              {compact ? '' : 'Son 4 hafta '}%{Math.round(success * 100)}
-            </Txt>
-          </View>
+        habit.kind === 'routine' && (
+          <Badge mono text={streak ? `${habit.streak} gün` : time} color={streak ? tones.mint : neutral} />
         )
       }
     />
   );
 }
 
-function expiryColor(days: number): string {
-  if (days <= URGENT_DAYS) return colors.danger;
-  return days <= SOON_DAYS ? colors.warning : colors.muted;
+function expiryLook(days: number) {
+  if (days <= URGENT_DAYS) return urgent;
+  return days <= SOON_DAYS ? tones.peach : neutral;
 }
 
-export function ProductRow({ product, onEdit }: { product: Product; onEdit: () => void }) {
+/** `actions`: ürünler sayfasında tüketildi ve çöpe gitti butonları da çıkar. */
+export function ProductRow(props: { product: Product; actions?: boolean; onEdit: () => void }) {
+  const { product, actions = false, onEdit } = props;
   const { run } = useAssistant();
+  const { compact } = useLayout();
   const toast = useToast();
   const days = daysUntil(product.expires_on);
   const setStatus = (status: Product['status']) =>
@@ -115,27 +136,40 @@ export function ProductRow({ product, onEdit }: { product: Product; onEdit: () =
   const close = async (status: 'consumed' | 'wasted', message: string) => {
     if (await setStatus(status)) toast(message, () => setStatus('active'));
   };
+  const date = fullDayMonth(fromIso(product.expires_on));
   return (
     <Row
-      when={dayMonth(fromIso(product.expires_on))}
-      title={product.quantity ? `${product.name}, ${product.quantity}` : product.name}
-      detail={expiryText(days)}
-      detailColor={expiryColor(days)}
+      leading={<Tile icon={Apple} tone="peach" size={36} fx="bob" />}
+      title={product.name}
+      detail={product.quantity ? `${product.quantity} · ${date}` : date}
       onEdit={onEdit}
       trailing={
         <View style={styles.actions}>
-          <Button
-            small
-            kind="outline"
-            label="Tüketildi"
-            accessibilityLabel={`${product.name} tüketildi`}
-            onPress={() => close('consumed', `${product.name} tüketildi`)}
-          />
-          <IconButton
-            icon={Trash2}
-            label={`${product.name} çöpe gitti`}
-            onPress={() => close('wasted', `${product.name} çöpe gitti olarak işaretlendi`)}
-          />
+          <Badge text={expiryText(days)} color={expiryLook(days)} />
+          {actions && (
+            <>
+              {compact ? (
+                <IconButton
+                  icon={PackageCheck}
+                  label={`${product.name} tüketildi`}
+                  onPress={() => close('consumed', `${product.name} tüketildi`)}
+                />
+              ) : (
+                <Button
+                  small
+                  kind="outline"
+                  label="Tüketildi"
+                  accessibilityLabel={`${product.name} tüketildi`}
+                  onPress={() => close('consumed', `${product.name} tüketildi`)}
+                />
+              )}
+              <IconButton
+                icon={Trash2}
+                label={`${product.name} çöpe gitti`}
+                onPress={() => close('wasted', `${product.name} çöpe gitti olarak işaretlendi`)}
+              />
+            </>
+          )}
         </View>
       }
     />
@@ -146,7 +180,7 @@ export function ClosedProductRow({ product }: { product: Product }) {
   const { run } = useAssistant();
   return (
     <Row
-      when=""
+      leading={<Tile icon={Apple} tone="peach" size={36} />}
       title={product.name}
       detail={product.status === 'consumed' ? 'Tüketildi' : 'Çöpe gitti'}
       trailing={
@@ -164,7 +198,14 @@ export function ClosedProductRow({ product }: { product: Product }) {
 }
 
 const styles = StyleSheet.create({
-  priority: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  priority: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
 });

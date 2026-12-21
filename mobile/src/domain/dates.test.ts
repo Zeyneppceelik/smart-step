@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { daysText, daysUntil, dueText, maskDate, maskTime, parseDate, parseTime, shortDay } from './dates.ts';
+import { daysText, daysUntil, dueText, fullDayMonth, maskDate, maskTime, parseDate, parseTime, shortDay } from './dates.ts';
 
 test('tarih çözümleme olmayan günleri reddeder', () => {
   assert.equal(parseDate('05.03.2026'), '2026-03-05');
@@ -34,6 +34,7 @@ test('ajanda sütunu kısa gösterim', () => {
   assert.equal(shortDay(new Date(2026, 11, 20, 23), today), 'Bugün');
   assert.equal(shortDay(new Date(2026, 11, 19), today), 'Dün');
   assert.equal(shortDay(new Date(2027, 7, 3), today), '3 Ağu');
+  assert.equal(fullDayMonth(new Date(2027, 7, 3)), '3 Ağustos');
 });
 
 test('gün özeti', () => {

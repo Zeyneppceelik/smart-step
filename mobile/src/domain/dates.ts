@@ -78,6 +78,9 @@ export function shortDay(due: Date, today = new Date()): string {
 /** 18 Ara */
 export const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
 
+/** 18 Aralık */
+export const fullDayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+
 /** YYYY-AA-GG metnini yerel gün olarak okur. */
 export const fromIso = (iso: string) => new Date(`${iso}T00:00:00`);
 

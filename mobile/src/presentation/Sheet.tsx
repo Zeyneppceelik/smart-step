@@ -16,8 +16,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAssistant } from '../application/AssistantProvider';
 import { Reveal, useAppear } from './motion';
-import { colors, radius, useLayout } from './theme';
-import { Alert, Button, Heading, IconButton } from './ui';
+import { colors, radius, shadow, useLayout } from './theme';
+import { Alert, Button, IconButton, Txt } from './ui';
 
 const AnimatedSafeArea = Animated.createAnimatedComponent(SafeAreaView);
 
@@ -26,19 +26,17 @@ export function Sheet(props: {
   title: string;
   onClose: () => void;
   footer?: ReactNode;
-  /** İçerik kenar boşluğunu kendisi veriyorsa. */
-  flush?: boolean;
   children: ReactNode;
 }) {
   const { compact } = useLayout();
   // Telefonda sistemin kayma animasyonu yeterli; masaüstünde pencere hafifçe büyüyerek açılır.
-  const appear = useAppear(0, 200);
+  const appear = useAppear(0, 360);
   const enter = compact
     ? null
     : {
         opacity: appear,
         transform: [
-          { translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) },
+          { translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
           { scale: appear.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1] }) },
         ],
       };
@@ -53,12 +51,12 @@ export function Sheet(props: {
           style={[styles.sheet, compact ? styles.bottomSheet : styles.dialog, enter]}
         >
           <View style={styles.header}>
-            <Heading size={17} style={styles.grow}>
+            <Txt accessibilityRole="header" weight="display" size={26} style={styles.grow}>
               {props.title}
-            </Heading>
+            </Txt>
             <IconButton icon={X} label="Kapat" onPress={props.onClose} />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={!props.flush && styles.body}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
             {props.children}
           </ScrollView>
           {props.footer && <View style={styles.footer}>{props.footer}</View>}
@@ -68,19 +66,19 @@ export function Sheet(props: {
   );
 }
 
-/** Üst çubuktan açılan pencere: geniş ekranda sağ üstte, telefonda alttan. */
+/** Üst bölümden açılan pencere: geniş ekranda sağ üstte, telefonda alttan. */
 export function Popover(props: { title: string; onClose: () => void; children: ReactNode }) {
   const { compact } = useLayout();
   const { height } = useWindowDimensions();
-  if (compact) return <Sheet {...props} flush />;
+  if (compact) return <Sheet {...props} />;
   return (
     <Modal transparent animationType="none" onRequestClose={props.onClose}>
       <Pressable accessibilityLabel="Kapat" onPress={props.onClose} style={StyleSheet.absoluteFill} />
-      <Reveal offset={-4} ms={180} style={[styles.popover, { maxHeight: height - 80 }]}>
-        <Heading size={14} style={styles.popoverTitle}>
+      <Reveal offset={-8} ms={320} style={[styles.popover, { maxHeight: height - 120 }]}>
+        <Txt accessibilityRole="header" weight="display" size={22} style={styles.popoverTitle}>
           {props.title}
-        </Heading>
-        <ScrollView>{props.children}</ScrollView>
+        </Txt>
+        <ScrollView contentContainerStyle={styles.popoverBody}>{props.children}</ScrollView>
       </Reveal>
     </Modal>
   );
@@ -140,42 +138,44 @@ function confirmDelete(onConfirm: () => void) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  backdrop: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(15,23,42,0.4)' },
+  backdrop: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(25, 28, 27, 0.32)' },
   sheet: { maxHeight: '90%', width: '100%', backgroundColor: colors.surface },
-  bottomSheet: { borderTopLeftRadius: 12, borderTopRightRadius: 12 },
+  bottomSheet: { borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel },
   dialog: {
-    maxWidth: 480,
-    borderRadius: 10,
-    boxShadow: '0px 12px 40px rgba(15, 23, 42, 0.18)',
+    maxWidth: 500,
+    borderRadius: radius.panel,
+    boxShadow: '0px 24px 48px -12px rgba(49, 99, 87, 0.28)',
   },
   popover: {
     position: 'absolute',
-    top: 54,
-    right: 20,
-    width: 360,
+    top: 120,
+    right: 32,
+    width: 380,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: radius.panel,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
-    boxShadow: '0px 4px 16px rgba(15, 23, 42, 0.08)',
+    boxShadow: shadow.lifted,
     overflow: 'hidden',
   },
-  popoverTitle: { paddingHorizontal: 16, paddingVertical: 11 },
+  popoverTitle: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 6 },
+  popoverBody: { gap: 8, paddingHorizontal: 14, paddingBottom: 16 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 20,
-    paddingRight: 12,
-    paddingTop: 12,
-    paddingBottom: 4,
+    paddingLeft: 24,
+    paddingRight: 14,
+    paddingTop: 18,
+    paddingBottom: 6,
   },
-  body: { gap: 16, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20 },
+  body: { gap: 18, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24 },
   footer: {
     flexDirection: 'row',
     gap: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
     borderTopWidth: 1,
     borderTopColor: colors.line,
+    backgroundColor: colors.tint,
   },
 });
