@@ -1,6 +1,8 @@
-import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regular';
-import { IBMPlexSans_500Medium } from '@expo-google-fonts/ibm-plex-sans/500Medium';
-import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
+import { CrimsonPro_600SemiBold } from '@expo-google-fonts/crimson-pro/600SemiBold';
+import { Lato_400Regular } from '@expo-google-fonts/lato/400Regular';
+import { Lato_700Bold } from '@expo-google-fonts/lato/700Bold';
+import { SplineSansMono_500Medium } from '@expo-google-fonts/spline-sans-mono/500Medium';
+import { SplineSansMono_600SemiBold } from '@expo-google-fonts/spline-sans-mono/600SemiBold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -13,9 +15,11 @@ import { colors } from '../presentation/theme';
 function Navigator() {
   const { session } = useAssistant();
   const [fontsLoaded, fontError] = useFonts({
-    IBMPlexSans_400Regular,
-    IBMPlexSans_500Medium,
-    IBMPlexSans_600SemiBold,
+    Lato_400Regular,
+    Lato_700Bold,
+    CrimsonPro_600SemiBold,
+    SplineSansMono_500Medium,
+    SplineSansMono_600SemiBold,
   });
   // Font yüklenemezse uygulama sistem fontuyla açılır.
   if (session === 'loading' || !(fontsLoaded || fontError)) {
